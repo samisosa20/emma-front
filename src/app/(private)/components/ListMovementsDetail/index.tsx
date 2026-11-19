@@ -176,7 +176,7 @@ const ListMovementsDetail = memo(
                 </div>
 
                 {/* Description and tags (if available) */}
-                {(movement.description || movement.event || movement.investment) && (
+                {(movement.description || movement.event?.id || movement.investment?.id) && (
                   <div className="flex flex-wrap items-center gap-2 pl-11 text-xs">
                     {movement.description && (
                       <span className="text-slate-400 font-wf-body-regular line-clamp-1">

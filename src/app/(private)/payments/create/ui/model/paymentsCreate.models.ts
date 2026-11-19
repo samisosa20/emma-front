@@ -168,7 +168,7 @@ export default function usePaymentsCreateViewModel() {
               label: paymentData.category.name,
             }
           : undefined,
-        investment: paymentData.investment
+        investment: paymentData.investment?.id
           ? {
               value: paymentData.investment.id,
               label: `${paymentData.investment.name}${paymentData.investment.badge?.code ? ` (${paymentData.investment.badge.code})` : ""}`,

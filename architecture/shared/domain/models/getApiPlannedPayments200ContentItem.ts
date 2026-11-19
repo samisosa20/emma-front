@@ -21,7 +21,8 @@ export type GetApiPlannedPayments200ContentItem = {
   addWithdrawal: boolean;
   account: GetApiPlannedPayments200ContentItemAccount;
   category: GetApiPlannedPayments200ContentItemCategory;
-  investment: GetApiPlannedPayments200ContentItemInvestment;
+  /** @nullable */
+  investment?: GetApiPlannedPayments200ContentItemInvestment | null;
   userId: string;
   createdAt: string;
   updatedAt: string;

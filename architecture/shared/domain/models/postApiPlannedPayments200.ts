@@ -21,7 +21,8 @@ export type PostApiPlannedPayments200 = {
   addWithdrawal: boolean;
   account: PostApiPlannedPayments200Account;
   category: PostApiPlannedPayments200Category;
-  investment: PostApiPlannedPayments200Investment;
+  /** @nullable */
+  investment?: PostApiPlannedPayments200Investment | null;
   userId: string;
   createdAt: string;
   updatedAt: string;
