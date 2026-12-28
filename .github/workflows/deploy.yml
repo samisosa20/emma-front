@@ -64,7 +64,7 @@ jobs:
               --memory="1g" \
               -p ${PORT_EXT}:3030 \
               -e PORT=3030 \
-              -e HOSTNAME="0.0.0.0" \
+              -e HOSTNAME="127.0.0.1" \
               -e NEXT_PUBLIC_INTERNAL_API_URL="http://$CONTAINER_NAME:3030" \
               -e NEXT_PUBLIC_API_URL="${{ secrets.NEXT_PUBLIC_API_URL }}" \
               $IMAGE
