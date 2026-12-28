@@ -62,9 +62,8 @@ jobs:
               --restart unless-stopped \
               --cpus="1.5" \
               --memory="1g" \
-              -p ${PORT_EXT}:3030 \
+              -p 127.0.0.1:${PORT_EXT}:3030 \
               -e PORT=3030 \
-              -e HOSTNAME="127.0.0.1" \
               -e NEXT_PUBLIC_INTERNAL_API_URL="http://$CONTAINER_NAME:3030" \
               -e NEXT_PUBLIC_API_URL="${{ secrets.NEXT_PUBLIC_API_URL }}" \
               $IMAGE

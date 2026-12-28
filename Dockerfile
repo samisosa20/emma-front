@@ -24,10 +24,10 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 ENV PORT=3030
+# Dentro del contenedor debe escuchar en 0.0.0.0 (si no, Docker no puede enrutar el puerto publicado).
+# El acceso desde fuera se restringe en `docker run` con -p 127.0.0.1:...
+ENV HOSTNAME=0.0.0.0
 ENV NEXT_TELEMETRY_DISABLED=1
-
-# Instalar PM2 en la imagen limpia
-RUN npm install -g pm2
 
 # Copiamos SOLO lo necesario desde el builder
 # 1. Public assets (iconos, robots.txt, etc)
@@ -36,9 +36,7 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 # 3. Los estáticos generados (JS/CSS)
 COPY --from=builder /app/.next/static ./.next/static
-# 4. Configuración de procesos
-COPY ecosystem.config.js ./
-
 EXPOSE 3030
 
-CMD ["pm2-runtime", "start", "ecosystem.config.js"]
+# Docker (--restart unless-stopped) se encarga de reiniciar el proceso
+CMD ["node", "server.js"]
