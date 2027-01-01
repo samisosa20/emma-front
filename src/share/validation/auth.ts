@@ -33,7 +33,13 @@ const paramsProfileSchema = z.object({
     .string()
     .min(2, "Se requiere minimo 2 caracteres")
     .max(100, "Máximo 100 caracteres"),
-  badgeId: z.string(),
+  badgeId: z.union([
+    z.string(),
+    z.object({
+      value: z.union([z.string(), z.number()]),
+      label: z.string(),
+    }),
+  ]),
 });
 
 const destroyAccountSchema = z.object({

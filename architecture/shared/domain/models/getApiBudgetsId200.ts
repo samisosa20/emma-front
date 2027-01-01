@@ -14,6 +14,15 @@ export type GetApiBudgetsId200 = {
   badgeId: string;
   amount: number;
   periodId: string;
+  isConsolidated: boolean;
+  /** @nullable */
+  baseBadgeId?: string | null;
+  /** @nullable */
+  amountBase?: number | null;
+  /** @nullable */
+  fxRateUsed?: number | null;
+  /** @nullable */
+  fxRateAt?: string | null;
   categoryId: string;
   badge: GetApiBudgetsId200Badge;
   category: GetApiBudgetsId200Category;

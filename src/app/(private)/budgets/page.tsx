@@ -1,21 +1,29 @@
-
 "use client";
-//components
-import useComponents from "@/share/components";
-import Budgets from './ui/view/Budgets';
-
-import useBudgetsViewModel from './ui/model/budgets.models';
+import Budgets from "./ui/view/Budgets";
+import useBudgetsViewModel from "./ui/model/budgets.models";
 
 const Page = () => {
-  const { data, isLoading } = useBudgetsViewModel();
+  const vm = useBudgetsViewModel({ initialMode: "monthly" });
 
-  const { Loading } = useComponents();
-
-  if (isLoading) {
-    return <Loading/>;
-  }
-
-  return <Budgets data={data} />;
+  return (
+    <Budgets
+      data={vm.data}
+      isLoading={vm.isLoading}
+      isError={vm.isError}
+      onRetry={() => vm.refetch()}
+      periodMode={vm.periodMode}
+      setPeriodMode={vm.setPeriodMode}
+      year={vm.year}
+      setYear={vm.setYear}
+      availableYears={vm.availableYears}
+      month={vm.month}
+      setMonth={vm.setMonth}
+      expandedKey={vm.expandedKey}
+      toggleExpand={vm.toggleExpand}
+      search={vm.search}
+      setSearch={vm.setSearch}
+    />
+  );
 };
 
 export default Page;

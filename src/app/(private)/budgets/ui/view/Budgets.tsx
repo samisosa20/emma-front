@@ -1,129 +1,626 @@
 "use client";
+import { useMemo } from "react";
 import Link from "next/link";
 
-//components
 import useComponents from "@/share/components";
+import CurrencyBadgeFlag from "@/app/(private)/components/CurrencyBadgeFlag";
+import MobileCardSlider from "@/app/(private)/components/MobileCardSlider";
+import { getCurrencyFormatter } from "@/share/helpers";
+import type {
+  GetApiBudgetsConsolidated200,
+  GetApiBudgetsConsolidated200ConsolidatedItem,
+  GetApiBudgetsConsolidated200IsolatedItem,
+} from "@@@/domain/models";
 
-// Helpers
-import { driverBudget, getCurrencyFormatter } from "@/share/helpers";
-import { GetApiBudgetsListYear200Item } from "@@@/domain/models";
+const MONTH_NAMES = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
+];
 
-export default function Budgets(props: any) {
-  const { data } = props;
-  const { Typography, TitleHelp } = useComponents();
+const STATUS_BADGE: Record<string, { label: string; className: string }> = {
+  ok: {
+    label: "En rango",
+    className: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+  },
+  warning: {
+    label: "Cerca del límite",
+    className: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+  },
+  within_fx_tolerance: {
+    label: "Dentro tolerancia FX",
+    className: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
+  },
+  exceeded: {
+    label: "Excedido",
+    className: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+  },
+};
+
+const FX_RATE_LABEL: Record<string, string> = {
+  historical: "Tasa histórica bloqueada",
+  locked: "Tasa bloqueada",
+  estimated: "Tasa estimada",
+};
+
+interface BudgetsProps {
+  data?: GetApiBudgetsConsolidated200;
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  periodMode: "monthly" | "yearly";
+  setPeriodMode: (mode: "monthly" | "yearly") => void;
+  year: number;
+  setYear: (year: number) => void;
+  availableYears: number[];
+  month: number;
+  setMonth: (month: number) => void;
+  expandedKey: string | null;
+  toggleExpand: (key: string) => void;
+  search: string;
+  setSearch: (val: string) => void;
+}
+
+export default function Budgets(props: BudgetsProps) {
+  const {
+    data,
+    isLoading,
+    isError,
+    onRetry,
+    periodMode,
+    setPeriodMode,
+    year,
+    setYear,
+    availableYears,
+    month,
+    setMonth,
+    expandedKey,
+    toggleExpand,
+    search,
+    setSearch,
+  } = props;
+  const { Typography, CategoryIcon, Loading, SlideStepper } = useComponents();
+
+  const sortedYearsAsc = useMemo(
+    () => [...availableYears].sort((a, b) => a - b),
+    [availableYears],
+  );
+  const yearIndex = Math.max(0, sortedYearsAsc.indexOf(year));
+
+  const baseCode = data?.baseBadge?.code ?? "USD";
+  const summary = data?.summary;
+  const fxMeta = data?.fxMetadata;
+
+  const filteredConsolidated = useMemo(() => {
+    const list = data?.consolidated ?? [];
+    if (!search.trim()) return list;
+    const q = search.toLowerCase().trim();
+    return list.filter((item) => item.category?.name?.toLowerCase().includes(q));
+  }, [data?.consolidated, search]);
+
+  const filteredIsolated = useMemo(() => {
+    const list = data?.isolated ?? [];
+    if (!search.trim()) return list;
+    const q = search.toLowerCase().trim();
+    return list.filter((item) => item.category?.name?.toLowerCase().includes(q));
+  }, [data?.isolated, search]);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <TitleHelp
-            title="Presupuestos"
-            onClick={driverBudget}
-            className="text-emerald-400 font-wf-headline-lg font-bold text-2xl sm:text-3xl tracking-tight"
-          />
-          <Typography className="text-slate-400 font-wf-body-regular text-sm">
-            Gestiona tus metas financieras anuales y planifica tus flujos.
+          <h1 className="text-emerald-400 font-bold text-2xl sm:text-3xl tracking-tight">
+            Presupuestos {periodMode === "monthly" ? `${MONTH_NAMES[month - 1]} ${year}` : year}
+          </h1>
+          <Typography className="text-slate-400 text-sm">
+            Consolidado en divisa base ({baseCode}) conservando trazabilidad y snapshots FX.
           </Typography>
         </div>
-        <Link
-          href={"/budgets/create"}
-          className="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold py-2.5 px-5 rounded-xl font-mono text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition-all"
-        >
-          <span className="material-symbols-outlined text-[20px]">add</span>
-          Crear Presupuesto
-        </Link>
+
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          {/* Active base currency from Profile (read-only) */}
+          <div className="flex items-center gap-2 rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2">
+            <span className="text-[11px] font-mono uppercase text-slate-400 whitespace-nowrap">
+              Divisa base
+            </span>
+            {data?.baseBadge ? (
+              <CurrencyBadgeFlag badge={data.baseBadge} />
+            ) : (
+              <span className="text-emerald-400 font-mono font-bold text-xs">
+                {baseCode}
+              </span>
+            )}
+            <Link
+              href="/profile"
+              className="text-[10px] font-mono text-slate-400 hover:text-emerald-400 underline whitespace-nowrap ml-1"
+            >
+              Cambiar en perfil
+            </Link>
+          </div>
+
+          <Link
+            href="/budgets/create"
+            className="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold py-2.5 px-4 rounded-xl font-mono text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition-all whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[18px]">add</span>
+            Crear Presupuesto
+          </Link>
+        </div>
       </div>
 
-      <div className="space-y-8">
-        {data &&
-          data.map((budget: GetApiBudgetsListYear200Item) => (
-            <div className="space-y-4" key={budget.badge}>
-              <div className="flex items-center gap-3 border-b border-slate-800/80 pb-2">
-                <span className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono font-bold text-xs px-3 py-1 rounded-lg">
-                  {budget.badge}
-                </span>
-                <div className="h-px flex-1 bg-slate-800/60"></div>
-              </div>
+      {/* Controls bar */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-2xl bg-slate-900/60 border border-slate-800/80 p-3.5">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Mode switch */}
+          <div className="inline-flex bg-slate-950/70 p-1 rounded-xl border border-slate-800">
+            <button
+              type="button"
+              onClick={() => setPeriodMode("monthly")}
+              className={`px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors ${
+                periodMode === "monthly"
+                  ? "bg-emerald-500 text-slate-950"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              Mensual
+            </button>
+            <button
+              type="button"
+              onClick={() => setPeriodMode("yearly")}
+              className={`px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors ${
+                periodMode === "yearly"
+                  ? "bg-emerald-500 text-slate-950"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              Anual
+            </button>
+          </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                {budget.years.map((year) => (
-                  <Link
-                    href={`/budgets/${year.year}/${year.badge?.id}`}
-                    key={year.year + budget.badge}
-                    className="group w-full min-w-0"
+          {/* Year SlideStepper */}
+          <div className="flex items-center gap-2 bg-slate-950/70 px-3.5 py-1.5 rounded-full border border-slate-800">
+            <span className="text-[10px] font-mono text-emerald-400 uppercase font-bold tracking-wider">
+              Año
+            </span>
+            <SlideStepper
+              value={yearIndex}
+              min={0}
+              max={Math.max(sortedYearsAsc.length - 1, 0)}
+              onChange={(idx) => {
+                const next = sortedYearsAsc[idx];
+                if (next !== undefined) setYear(next);
+              }}
+              type="year"
+              formatValue={(idx) => String(sortedYearsAsc[idx] ?? year)}
+              decreaseAriaLabel="Año anterior"
+              increaseAriaLabel="Año siguiente"
+            />
+          </div>
+
+          {/* Month SlideStepper */}
+          {periodMode === "monthly" && (
+            <div className="flex items-center gap-2 bg-slate-950/70 px-3.5 py-1.5 rounded-full border border-slate-800">
+              <span className="text-[10px] font-mono text-emerald-400 uppercase font-bold tracking-wider">
+                Mes
+              </span>
+              <SlideStepper
+                value={month - 1}
+                min={0}
+                max={11}
+                onChange={(val) => setMonth(val + 1)}
+                type="month"
+                formatValue={(val) => MONTH_NAMES[val]}
+                decreaseAriaLabel="Mes anterior"
+                increaseAriaLabel="Mes siguiente"
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {fxMeta && (
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-mono ${
+                fxMeta.isClosedPeriod
+                  ? "border-slate-700 bg-slate-800/80 text-slate-300"
+                  : fxMeta.rateType === "estimated"
+                    ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                    : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+              }`}
+              title={`Fecha de corte: ${fxMeta.asOfDate ? fxMeta.asOfDate.slice(0, 10) : "N/A"}`}
+            >
+              <span className="material-symbols-outlined text-[14px]">
+                {fxMeta.isClosedPeriod ? "lock" : "currency_exchange"}
+              </span>
+              {FX_RATE_LABEL[fxMeta.rateType ?? "locked"] ?? "Tasa FX"}
+              {fxMeta.asOfDate ? ` · ${fxMeta.asOfDate.slice(0, 10)}` : ""}
+            </span>
+          )}
+
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar categoría..."
+            aria-label="Buscar categoría"
+            className="rounded-xl bg-slate-950/70 border border-slate-800 px-3 py-2 text-xs text-slate-200 placeholder:text-slate-500 outline-none focus:border-emerald-500/50 w-full sm:w-48"
+          />
+        </div>
+      </div>
+
+      {/* Missing FX warning */}
+      {fxMeta?.missingFxBadges && fxMeta.missingFxBadges.length > 0 && (
+        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 flex items-start gap-2">
+          <span className="material-symbols-outlined text-base text-rose-400 shrink-0">
+            warning
+          </span>
+          <span>
+            Falta tasa de cambio hacia <strong>{baseCode}</strong> para:{" "}
+            <strong>{fxMeta.missingFxBadges.join(", ")}</strong>. Algunos montos no se incluyeron en el consolidado para evitar conversiones inexactas.
+          </span>
+        </div>
+      )}
+
+      {/* Loading / Error */}
+      {isLoading && <Loading />}
+      {isError && !isLoading && (
+        <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-6 text-center space-y-3">
+          <Typography className="text-rose-200 text-sm">
+            No se pudo cargar el presupuesto consolidado.
+          </Typography>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-mono font-bold uppercase"
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {/* Summary Cards */}
+      {!isLoading && !isError && summary && (
+        <>
+          <MobileCardSlider
+            gridClassName="sm:pb-0 sm:grid sm:grid-cols-3 sm:gap-4"
+            dotsHideClassName="sm:hidden"
+          >
+            <div className="min-w-[82%] shrink-0 snap-center sm:min-w-0 bg-slate-900/60 rounded-2xl p-5 border border-slate-800/80">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
+                Gasto Planificado ({baseCode})
+              </span>
+              <p className="mt-2 font-mono text-2xl font-bold text-slate-100">
+                {getCurrencyFormatter(baseCode, summary.totalPlannedExpensesBase ?? 0)}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Solo presupuestos consolidados
+              </p>
+            </div>
+
+            <div className="min-w-[82%] shrink-0 snap-center sm:min-w-0 bg-slate-900/60 rounded-2xl p-5 border border-slate-800/80">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
+                Gasto Ejecutado ({baseCode})
+              </span>
+              <p
+                className={`mt-2 font-mono text-2xl font-bold ${
+                  summary.status === "exceeded" ? "text-rose-400" : "text-emerald-400"
+                }`}
+              >
+                {getCurrencyFormatter(baseCode, summary.totalSpentExpensesBase ?? 0)}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Excluye transferencias internas
+              </p>
+            </div>
+
+            <div className="min-w-[82%] shrink-0 snap-center sm:min-w-0 bg-slate-900/60 rounded-2xl p-5 border border-slate-800/80">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
+                  Ejecución Global
+                </span>
+                {summary.status && STATUS_BADGE[summary.status] && (
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-mono ${STATUS_BADGE[summary.status].className}`}
                   >
-                    <div className="bg-slate-900/60 backdrop-blur-xl rounded-2xl p-5 shadow-[0_8px_30px_rgba(0,0,0,0.35)] border border-slate-800/80 transition-all hover:shadow-[0_12px_40px_rgba(0,0,0,0.5)] hover:border-emerald-500/40 group-hover:-translate-y-1 w-full min-w-0">
-                      <div className="flex justify-between items-center mb-4">
-                        <Typography className="text-xl sm:text-2xl font-bold font-mono text-emerald-400">
-                          {year.year}
-                        </Typography>
-                        <div className="w-8 h-8 rounded-full bg-slate-800 text-slate-400 group-hover:bg-emerald-500 group-hover:text-slate-950 transition-colors flex items-center justify-center">
-                          <span className="material-symbols-outlined text-[18px]">
-                            arrow_forward
+                    {STATUS_BADGE[summary.status].label}
+                  </span>
+                )}
+              </div>
+              <div className="mt-2 flex items-baseline justify-between">
+                <span className="font-mono text-2xl font-bold text-slate-100">
+                  {(summary.expenseExecutionPct ?? 0).toFixed(1)}%
+                </span>
+                <span className="text-[11px] font-mono text-slate-400">
+                  Tol. FX ±{data?.fxTolerancePct ?? 2}%
+                </span>
+              </div>
+              <div className="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden mt-3">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    summary.status === "exceeded"
+                      ? "bg-rose-500"
+                      : summary.status === "within_fx_tolerance"
+                        ? "bg-cyan-400"
+                        : summary.status === "warning"
+                          ? "bg-amber-400"
+                          : "bg-emerald-500"
+                  }`}
+                  style={{
+                    width: `${Math.min(Math.max(summary.expenseExecutionPct ?? 0, 0), 100)}%`,
+                  }}
+                />
+              </div>
+            </div>
+          </MobileCardSlider>
+
+          {/* Consolidated Categories */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-emerald-400">
+                Consolidado por Categoría ({filteredConsolidated.length})
+              </h2>
+              <div className="h-px flex-1 bg-slate-800/70" />
+            </div>
+
+            {filteredConsolidated.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/40 p-8 text-center">
+                <span className="material-symbols-outlined text-4xl text-slate-500 mb-2 block">
+                  savings
+                </span>
+                <Typography className="text-slate-400 text-sm italic">
+                  {search.trim()
+                    ? `No se encontraron categorías para "${search}".`
+                    : "No hay presupuestos consolidados registrados para este periodo."}
+                </Typography>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredConsolidated.map((item: GetApiBudgetsConsolidated200ConsolidatedItem) => {
+                  const key = item.key ?? `${item.categoryId}-${item.periodId}`;
+                  const isExpanded = expandedKey === key;
+                  const pct = item.percentage ?? 0;
+                  const statusCfg = STATUS_BADGE[item.status ?? "ok"] ?? STATUS_BADGE.ok;
+                  const editId = item.budgetIds?.[0];
+                  const breakdown = item.breakdownByBadge ?? [];
+
+                  return (
+                    <div
+                      key={key}
+                      className="rounded-2xl bg-slate-900/60 border border-slate-800/80 p-5 flex flex-col gap-4"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <CategoryIcon
+                            icon={item.category?.icon ?? undefined}
+                            color={item.category?.color ?? undefined}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <h3 className="text-base font-bold text-slate-100 truncate">
+                              {item.category?.name}
+                            </h3>
+                            <div className="flex items-center gap-2 mt-0.5">
+                              <span className="text-[10px] font-mono uppercase text-slate-400">
+                                {item.type === "income" ? "Ingreso" : "Gasto"} · {item.period?.name}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        {editId && (item.budgetIds?.length ?? 0) > 1 ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!isExpanded) toggleExpand(key);
+                            }}
+                            title="Selecciona la divisa a editar"
+                            aria-label={`Seleccionar divisa a editar en ${item.category?.name ?? ""}`}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-slate-800 transition-colors cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-lg">edit</span>
+                          </button>
+                        ) : (
+                          editId && (
+                            <Link
+                              href={`/budgets/${editId}/edit`}
+                              aria-label={`Editar presupuesto ${item.category?.name ?? ""}`}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-slate-800 transition-colors"
+                            >
+                              <span className="material-symbols-outlined text-lg">edit</span>
+                            </Link>
+                          )
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-950/60 border border-slate-800/60 p-3 text-xs">
+                        <div>
+                          <span className="block text-[10px] font-mono uppercase text-slate-500">
+                            Planificado
+                          </span>
+                          <span className="font-mono font-bold text-slate-100">
+                            {getCurrencyFormatter(baseCode, item.consolidatedBudgetBase ?? 0)}
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <span className="block text-[10px] font-mono uppercase text-slate-500">
+                            Ejecutado
+                          </span>
+                          <span
+                            className={`font-mono font-bold ${
+                              item.status === "exceeded" ? "text-rose-400" : "text-emerald-400"
+                            }`}
+                          >
+                            {getCurrencyFormatter(baseCode, item.consolidatedSpentBase ?? 0)}
                           </span>
                         </div>
                       </div>
 
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/60">
-                          <Typography className="text-xs font-mono text-slate-400 uppercase font-semibold">
-                            Ingresos
-                          </Typography>
-                          <Typography className="font-mono font-bold text-emerald-400 text-sm">
-                            {year.badge?.symbol}
-                            {getCurrencyFormatter(
-                              year.badge?.code,
-                              Number(year.incomes),
-                            )}
-                          </Typography>
-                        </div>
-
-                        <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/60">
-                          <Typography className="text-xs font-mono text-slate-400 uppercase font-semibold">
-                            Egresos
-                          </Typography>
-                          <Typography className="font-mono font-bold text-rose-400 text-sm">
-                            {year.badge?.symbol}
-                            {getCurrencyFormatter(
-                              year.badge?.code,
-                              Number(year.expenses),
-                            )}
-                          </Typography>
-                        </div>
-
-                        <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 mt-2">
-                          <Typography className="text-xs font-mono text-emerald-400 font-bold uppercase">
-                            Utilidad
-                          </Typography>
-                          <Typography
-                            className={`font-mono font-bold text-sm sm:text-base ${Number(year.utility) >= 0 ? "text-emerald-400" : "text-rose-400"}`}
+                      <div>
+                        <div className="flex items-center justify-between text-xs mb-1.5">
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-mono ${statusCfg.className}`}
                           >
-                            {year.badge?.symbol}
-                            {getCurrencyFormatter(
-                              year.badge?.code,
-                              Number(year.utility),
-                            )}
-                          </Typography>
+                            {statusCfg.label}
+                          </span>
+                          <span className="font-mono font-bold text-slate-200">
+                            {pct.toFixed(1)}%
+                          </span>
+                        </div>
+                        <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${
+                              item.status === "exceeded"
+                                ? "bg-rose-500"
+                                : item.status === "within_fx_tolerance"
+                                  ? "bg-cyan-400"
+                                  : item.status === "warning"
+                                    ? "bg-amber-400"
+                                    : "bg-emerald-500"
+                            }`}
+                            style={{
+                              width: `${Math.min(Math.max(pct, 0), 100)}%`,
+                            }}
+                          />
                         </div>
                       </div>
+
+                      {breakdown.length > 0 && (
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => toggleExpand(key)}
+                            className="w-full flex items-center justify-between text-[11px] font-mono text-slate-400 hover:text-emerald-400 transition-colors pt-1 border-t border-slate-800/60"
+                          >
+                            <span>Desglose por divisa ({breakdown.length})</span>
+                            <span className="material-symbols-outlined text-base">
+                              {isExpanded ? "expand_less" : "expand_more"}
+                            </span>
+                          </button>
+
+                          {isExpanded && (
+                            <div className="mt-2 space-y-2">
+                              {breakdown.map((b) => (
+                                <div
+                                  key={b.badgeId}
+                                  className="rounded-lg bg-slate-950/70 border border-slate-800/60 p-2.5 text-[11px] space-y-1"
+                                >
+                                  <div className="flex items-center justify-between font-mono font-bold text-slate-200 gap-2">
+                                    <CurrencyBadgeFlag
+                                      badge={{
+                                        code: b.badgeCode,
+                                        flag: b.badgeFlag,
+                                        symbol: b.badgeSymbol,
+                                      }}
+                                    />
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-[10px] text-slate-400">
+                                        FX: {b.fxRateUsed ?? "N/A"}
+                                        {b.isEstimated ? " (est.)" : ""}
+                                      </span>
+                                      {b.budgetId && (
+                                        <Link
+                                          href={`/budgets/${b.budgetId}/edit`}
+                                          title={`Editar ${item.category?.name ?? ""} (${b.badgeCode})`}
+                                          aria-label={`Editar ${item.category?.name ?? ""} (${b.badgeCode})`}
+                                          className="p-1 rounded-md text-slate-400 hover:text-emerald-400 hover:bg-slate-800 transition-colors"
+                                        >
+                                          <span className="material-symbols-outlined text-[15px]">
+                                            edit
+                                          </span>
+                                        </Link>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="flex justify-between text-slate-400 font-mono">
+                                    <span>
+                                      Orig: {getCurrencyFormatter(b.badgeCode, Math.abs(b.spentOriginal ?? 0))} / {getCurrencyFormatter(b.badgeCode, Math.abs(b.plannedOriginal ?? 0))}
+                                    </span>
+                                    <span className="text-emerald-400">
+                                      Base: {getCurrencyFormatter(baseCode, Math.abs(b.spentBase ?? 0))}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  </Link>
-                ))}
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Isolated budgets (isConsolidated = false) */}
+          {filteredIsolated.length > 0 && (
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center gap-3">
+                <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-amber-300">
+                  Presupuestos aislados ({filteredIsolated.length})
+                </h2>
+                <div className="h-px flex-1 bg-slate-800/70" />
+              </div>
+              <p className="text-xs text-slate-400">
+                Estos presupuestos están marcados como aislados (<code>isConsolidated = false</code>) y no se incluyen en el total global.
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredIsolated.map((item: GetApiBudgetsConsolidated200IsolatedItem) => {
+                  const badgeCode = item.badge?.code ?? baseCode;
+                  const pct = item.percentage ?? 0;
+                  return (
+                    <Link
+                      key={item.id}
+                      href={`/budgets/${item.id}/edit`}
+                      className="rounded-2xl bg-slate-900/50 border border-dashed border-amber-500/30 hover:border-amber-400/60 p-5 flex flex-col gap-3 transition-colors"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <CategoryIcon
+                            icon={item.category?.icon ?? undefined}
+                            color={item.category?.color ?? undefined}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <h3 className="text-sm font-bold text-slate-100 truncate">
+                              {item.category?.name}
+                            </h3>
+                            <span className="text-[10px] font-mono text-amber-300 uppercase">
+                              Aislado · {badgeCode}
+                            </span>
+                          </div>
+                        </div>
+                        <span className="font-mono text-xs font-bold text-slate-200">
+                          {pct.toFixed(1)}%
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between text-xs font-mono text-slate-300">
+                        <span>
+                          Plan: {getCurrencyFormatter(badgeCode, item.plannedOriginal ?? 0)}
+                        </span>
+                        <span>
+                          Real: {getCurrencyFormatter(badgeCode, item.spentOriginal ?? 0)}
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
             </div>
-          ))}
-
-        {data && data.length === 0 && (
-          <div className="bg-slate-900/60 backdrop-blur-xl rounded-2xl p-8 shadow-[0_8px_30px_rgba(0,0,0,0.35)] border border-dashed border-slate-800 text-center">
-            <span className="material-symbols-outlined text-slate-500 text-5xl mb-3 block">
-              savings
-            </span>
-            <Typography className="text-slate-400 italic font-wf-body-regular text-sm">
-              No se encontraron presupuestos registrados.
-            </Typography>
-          </div>
-        )}
-      </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

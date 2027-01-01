@@ -11,5 +11,8 @@ export type PostApiBudgetsBody = {
   badgeId?: string;
   amount?: number;
   periodId?: string;
+  isConsolidated?: boolean;
+  /** @nullable */
+  fxRateUsed?: number | null;
   categoryId?: string;
 };

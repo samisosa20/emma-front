@@ -10,10 +10,11 @@ const baseAuthClient = createAuthClient({
 
 type BaseSessionHookResult = ReturnType<typeof baseAuthClient.useSession>;
 
-export const authClient = {
-  ...baseAuthClient,
-  useSession: (): Omit<BaseSessionHookResult, "data"> & { data: Session | null } =>
-    baseAuthClient.useSession() as Omit<BaseSessionHookResult, "data"> & {
-      data: Session | null;
-    },
+export const authClient = baseAuthClient as Omit<
+  typeof baseAuthClient,
+  "useSession"
+> & {
+  useSession: () => Omit<BaseSessionHookResult, "data"> & {
+    data: Session | null;
+  };
 };

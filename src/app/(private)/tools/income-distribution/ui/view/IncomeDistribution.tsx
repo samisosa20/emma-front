@@ -45,6 +45,8 @@ const IncomeDistribution = memo((props: any) => {
     filters,
     monthIndex,
     handleChangeSlideStepper,
+    periodMode,
+    setPeriodMode,
   } = props;
 
   const { Typography, AutoComplete, FormControl, SlideStepper } =
@@ -136,6 +138,31 @@ const IncomeDistribution = memo((props: any) => {
         <div className="flex flex-wrap items-center justify-between gap-wf-md">
           {/* SlideSteppers for Date filtering */}
           <div className="flex flex-wrap items-center gap-wf-md">
+            <div className="inline-flex bg-slate-950/70 p-1 rounded-full border border-slate-800">
+              <button
+                type="button"
+                onClick={() => setPeriodMode("monthly")}
+                className={`px-3 py-1 rounded-full font-mono text-[11px] uppercase font-bold tracking-wider transition-colors cursor-pointer ${
+                  periodMode === "monthly"
+                    ? "bg-emerald-500 text-slate-950"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                Mensual
+              </button>
+              <button
+                type="button"
+                onClick={() => setPeriodMode("yearly")}
+                className={`px-3 py-1 rounded-full font-mono text-[11px] uppercase font-bold tracking-wider transition-colors cursor-pointer ${
+                  periodMode === "yearly"
+                    ? "bg-emerald-500 text-slate-950"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                Anual
+              </button>
+            </div>
+
             <div className="flex items-center gap-wf-sm bg-wf-surface-container-low/50 px-wf-md py-wf-xs rounded-full border border-white/30">
               <span className="text-[10px] font-wf-label-caps text-wf-surface-tint uppercase font-bold">
                 Año
@@ -151,21 +178,23 @@ const IncomeDistribution = memo((props: any) => {
               />
             </div>
 
-            <div className="flex items-center gap-wf-sm bg-wf-surface-container-low/50 px-wf-md py-wf-xs rounded-full border border-white/30">
-              <span className="text-[10px] font-wf-label-caps text-wf-surface-tint uppercase font-bold">
-                Mes
-              </span>
-              <SlideStepper
-                value={monthIndex}
-                min={0}
-                max={11}
-                onChange={handleChangeSlideStepper}
-                type="month"
-                formatValue={formatMonth}
-                decreaseAriaLabel="Anterior mes"
-                increaseAriaLabel="Siguiente mes"
-              />
-            </div>
+            {periodMode === "monthly" && (
+              <div className="flex items-center gap-wf-sm bg-wf-surface-container-low/50 px-wf-md py-wf-xs rounded-full border border-white/30">
+                <span className="text-[10px] font-wf-label-caps text-wf-surface-tint uppercase font-bold">
+                  Mes
+                </span>
+                <SlideStepper
+                  value={monthIndex}
+                  min={0}
+                  max={11}
+                  onChange={handleChangeSlideStepper}
+                  type="month"
+                  formatValue={formatMonth}
+                  decreaseAriaLabel="Anterior mes"
+                  increaseAriaLabel="Siguiente mes"
+                />
+              </div>
+            )}
           </div>
 
           {/* Currency Select Filter */}
@@ -175,7 +204,7 @@ const IncomeDistribution = memo((props: any) => {
                 name="badgeId"
                 control={control}
                 render={({ field: { onChange, value }, fieldState }) => (
-                  <FormControl fieldState={fieldState} withLabel={false}>
+                  <FormControl fieldState={fieldState} withLabel={false} withOutHeight={true}>
                     <AutoComplete
                       placeholder="Filtrar por divisa..."
                       id="badgeId"
@@ -207,7 +236,9 @@ const IncomeDistribution = memo((props: any) => {
               </div>
               <div>
                 <Typography className="text-xs font-wf-label-caps text-wf-surface-tint uppercase font-bold">
-                  Ingresos Totales del Mes
+                  {periodMode === "yearly"
+                    ? "Ingresos Totales del Año"
+                    : "Ingresos Totales del Mes"}
                 </Typography>
                 <Typography className="text-2xl font-bold text-wf-primary">
                   {formattedTotalIncome}

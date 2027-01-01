@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 //components
 import useComponents from "@/share/components";
 import useComponentsLayout from "../../../../components";
+import MobileCardSlider from "../../../../components/MobileCardSlider";
 
 /**
  * ⚡ Bolt Optimization: Memoization of AccountDetail View
@@ -67,43 +68,52 @@ const AccountDetail = memo((props: any) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-wf-gutter">
         {/* Main Column */}
-        <div className="lg:col-span-8 flex flex-col gap-wf-gutter">
+        <div className="lg:col-span-8 flex flex-col gap-wf-gutter min-w-0">
           {/* Metrics Bento Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-wf-gutter">
-            <MetricCard
-              title="BALANCE TOTAL"
-              metrics={[
-                {
-                  amount: dataBalance?.totalAmount,
-                  code: dataBalance?.code,
-                  symbol: dataBalance?.symbol,
-                  flag: dataBalance?.flag,
-                },
-              ]}
-            />
-            <MetricCard
-              title="BALANCE ANUAL"
-              metrics={[
-                {
-                  amount: dataBalance?.yearlyAmount,
-                  code: dataBalance?.code,
-                  symbol: dataBalance?.symbol,
-                  flag: dataBalance?.flag,
-                },
-              ]}
-            />
-            <MetricCard
-              title="BALANCE MENSUAL"
-              metrics={[
-                {
-                  amount: dataBalance?.monthlyAmount,
-                  code: dataBalance?.code,
-                  symbol: dataBalance?.symbol,
-                  flag: dataBalance?.flag,
-                },
-              ]}
-            />
-          </div>
+          <MobileCardSlider
+            gridClassName="md:pb-0 md:grid md:grid-cols-3 md:gap-wf-gutter"
+            dotsHideClassName="md:hidden"
+          >
+            <div className="min-w-full shrink-0 snap-center md:min-w-0">
+              <MetricCard
+                title="BALANCE TOTAL"
+                metrics={[
+                  {
+                    amount: dataBalance?.totalAmount,
+                    code: dataBalance?.code,
+                    symbol: dataBalance?.symbol,
+                    flag: dataBalance?.flag,
+                  },
+                ]}
+              />
+            </div>
+            <div className="min-w-full shrink-0 snap-center md:min-w-0">
+              <MetricCard
+                title="BALANCE ANUAL"
+                metrics={[
+                  {
+                    amount: dataBalance?.yearlyAmount,
+                    code: dataBalance?.code,
+                    symbol: dataBalance?.symbol,
+                    flag: dataBalance?.flag,
+                  },
+                ]}
+              />
+            </div>
+            <div className="min-w-full shrink-0 snap-center md:min-w-0">
+              <MetricCard
+                title="BALANCE MENSUAL"
+                metrics={[
+                  {
+                    amount: dataBalance?.monthlyAmount,
+                    code: dataBalance?.code,
+                    symbol: dataBalance?.symbol,
+                    flag: dataBalance?.flag,
+                  },
+                ]}
+              />
+            </div>
+          </MobileCardSlider>
 
           <ListMovementsDetail
             listMovements={listMovements}

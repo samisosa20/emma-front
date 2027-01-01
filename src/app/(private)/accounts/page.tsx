@@ -8,6 +8,7 @@ import useAccounts from "./controller";
 import useComponents from "@/share/components";
 import { getCurrencyFormatter, getAccountType } from "@/share/helpers";
 import CurrencyBadgeFlag from "../components/CurrencyBadgeFlag";
+import MobileCardSlider from "../components/MobileCardSlider";
 
 const Accounts = () => {
   const { SegmentedControl, Loading, TitleHelp } = useComponents();
@@ -83,13 +84,16 @@ const Accounts = () => {
       </div>
 
       {dataBalance && dataBalance.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        <MobileCardSlider
+          gridClassName="md:pb-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-6"
+          dotsHideClassName="md:hidden"
+        >
           {dataBalance
             .filter((balance) => balance.amount != 0)
             .map((balance, index: number) => (
               <div
                 key={index}
-                className="bg-slate-900/60 backdrop-blur-xl rounded-2xl p-5 shadow-[0_8px_30px_rgba(0,0,0,0.35)] border border-slate-800/80"
+                className="min-w-full shrink-0 snap-center md:min-w-0 bg-slate-900/60 backdrop-blur-xl rounded-2xl p-5 shadow-[0_8px_30px_rgba(0,0,0,0.35)] border border-slate-800/80"
               >
                 <p className="font-mono text-[10px] text-slate-400 uppercase mb-2 tracking-widest font-bold">
                   {balance.code || "Balance"}
@@ -103,7 +107,7 @@ const Accounts = () => {
                 </div>
               </div>
             ))}
-        </div>
+        </MobileCardSlider>
       )}
 
       {/* Bento Grid Layout for Accounts */}

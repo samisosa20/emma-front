@@ -46,7 +46,7 @@ const useAccountCreate = () => {
   );
   const title = param.id ? "Edicion de Cuentas" : "Creacion de Cuentas";
 
-  const { handleSubmit, control, reset } = useForm({
+  const { handleSubmit, control, reset, setValue } = useForm({
     resolver: zodResolver(accountSchema),
     defaultValues: {
       name: "",
@@ -60,6 +60,18 @@ const useAccountCreate = () => {
   });
 
   const watchType = useWatch({ control, name: "typeId" });
+  const watchBadgeId = useWatch({ control, name: "badgeId" });
+
+  const defaultBadge = useMemo(
+    () =>
+      (session?.badges || []).find(
+        (v: any) => v.id === session?.user?.badgeId,
+      ) ??
+      (session?.badges || []).find((v: any) => v.code === "USD") ??
+      (session?.badges || [])[0] ??
+      null,
+    [session?.badges, session?.user?.badgeId],
+  );
 
   const mutation = usePostApiAccounts();
 
@@ -185,6 +197,27 @@ const useAccountCreate = () => {
       }
     );
   };
+
+  useEffect(() => {
+    if (!param.id && defaultBadge && !watchBadgeId) {
+      setValue("badgeId", {
+        label: String(defaultBadge.code),
+        value: String(defaultBadge.id),
+      });
+    }
+  }, [param.id, defaultBadge, watchBadgeId, setValue]);
+
+  useEffect(() => {
+    if (!param.id && !watchType && typeOptions.length > 0) {
+      const generalType =
+        typeOptions.find((t: { label: string; value: string }) =>
+          /general/i.test(t.label),
+        ) ?? typeOptions[0];
+      if (generalType) {
+        setValue("typeId", generalType.value);
+      }
+    }
+  }, [param.id, watchType, typeOptions, setValue]);
 
   useEffect(() => {
     if (data) {

@@ -13,6 +13,17 @@ const Page = () => {
     periodsOptions,
     listCategories,
     isLoading,
+    baseBadgeCode,
+    selectedBadgeCode,
+    showFxHint,
+    isLoadingFx,
+    autoFxRate,
+    autoFxSource,
+    autoFxDate,
+    autoFxEstimated,
+    isManualFx,
+    handleManualFxChange,
+    handleResetToAutoFx,
   } = useBudgetsCreateViewModel();
   return (
     <BudgetCreate
@@ -24,6 +35,17 @@ const Page = () => {
       periodsOptions={periodsOptions}
       listCategories={listCategories}
       isLoading={isLoading}
+      baseBadgeCode={baseBadgeCode}
+      selectedBadgeCode={selectedBadgeCode}
+      showFxHint={showFxHint}
+      isLoadingFx={isLoadingFx}
+      autoFxRate={autoFxRate}
+      autoFxSource={autoFxSource}
+      autoFxDate={autoFxDate}
+      autoFxEstimated={autoFxEstimated}
+      isManualFx={isManualFx}
+      handleManualFxChange={handleManualFxChange}
+      handleResetToAutoFx={handleResetToAutoFx}
     />
   );
 };

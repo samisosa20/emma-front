@@ -5,8 +5,11 @@
  * Documentation in swagger API to EMMA
  * OpenAPI spec version: 1.0.0
  */
+import type { GetApiReportsIncomeDistributionPeriod } from './getApiReportsIncomeDistributionPeriod';
 
 export type GetApiReportsIncomeDistributionParams = {
+  /** Periodo de análisis (monthly o yearly) */
+  period?: GetApiReportsIncomeDistributionPeriod;
   /** Id de la divisa (insignia/badge). Si no se envía se usa la predeterminada del usuario. */
   badgeId?: string;
   /** Año a filtrar. */

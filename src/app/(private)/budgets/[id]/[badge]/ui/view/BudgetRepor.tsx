@@ -52,6 +52,19 @@ export default function BudgetRepor(props: any) {
 
   return (
     <div className="space-y-6 sm:space-y-wf-gutter">
+      {/* Legacy compatibility notice */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+        <span>
+          Estás viendo la vista legacy filtrada por una sola divisa. La vista consolidada en tu divisa base ya está disponible.
+        </span>
+        <Link
+          href={`/budgets/${params.id}`}
+          className="font-mono font-bold uppercase tracking-wider text-amber-300 hover:text-amber-200 underline whitespace-nowrap"
+        >
+          Ver consolidado {params.id}
+        </Link>
+      </div>
+
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">

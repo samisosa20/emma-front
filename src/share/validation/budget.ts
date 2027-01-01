@@ -20,6 +20,18 @@ const budgetSchema = z.object({
     },
   ),
   periodId: z.union([z.string(), z.number()]),
+  isConsolidated: z.boolean().optional(),
+  fxRateUsed: z
+    .union([z.string(), z.number()])
+    .optional()
+    .refine(
+      (value) => {
+        if (value === undefined || value === null || value === "") return true;
+        const num = Number(value);
+        return !isNaN(num) && num > 0 && isFinite(num);
+      },
+      { message: "La tasa FX debe ser un número positivo" },
+    ),
 });
 
 const validateNumeric = (value: string | number) => {
@@ -35,6 +47,18 @@ const budgetParamsSchema = z.object({
     message: "Debe ser un número válido",
   }),
   periodId: z.union([z.string(), z.number()]),
+  isConsolidated: z.boolean().optional(),
+  fxRateUsed: z
+    .union([z.string(), z.number()])
+    .optional()
+    .refine(
+      (value) => {
+        if (value === undefined || value === null || value === "") return true;
+        const num = Number(value);
+        return !isNaN(num) && num > 0 && isFinite(num);
+      },
+      { message: "La tasa FX debe ser un número positivo" },
+    ),
 });
 
 export type BudgetSchema = z.infer<typeof budgetSchema>;

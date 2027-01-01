@@ -6,6 +6,7 @@ import * as z from "zod";
 
 //components
 import useComponents from "@/share/components";
+import { authClient } from "@/share/lib/auth-client";
 import { MovementOption } from "../model/movements.models";
 import { MovementSchema, movementSchema } from "@/share/validation";
 
@@ -69,6 +70,10 @@ const Movements = memo(
   }: MovementsProps) => {
     const { Button, AutoComplete, Switch, Input, Textarea, Modal, Typography } =
       useComponents();
+    const { data: session } = authClient.useSession();
+    const defaultBadgeCode =
+      session?.badges?.find((b) => b.id === session?.user?.badgeId)?.code ??
+      "USD";
 
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
@@ -196,7 +201,7 @@ const Movements = memo(
                 </div>
                 <div className="mt-1">
                   <span className="text-slate-500 font-mono text-xs tracking-widest">
-                    {accountWatch?.badgeCode ?? "USD"}
+                    {accountWatch?.badgeCode ?? defaultBadgeCode}
                   </span>
                 </div>
               </div>

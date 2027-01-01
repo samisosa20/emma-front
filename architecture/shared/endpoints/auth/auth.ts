@@ -33,6 +33,11 @@ import type {
   GetApiAuthProfile400,
   GetApiAuthProfile401,
   GetApiAuthProfile500,
+  PatchApiAuthBaseBadge200,
+  PatchApiAuthBaseBadge400,
+  PatchApiAuthBaseBadge401,
+  PatchApiAuthBaseBadge500,
+  PatchApiAuthBaseBadgeBody,
   PostApiAuthConfirmEmail200,
   PostApiAuthConfirmEmail400,
   PostApiAuthConfirmEmail401,
@@ -619,7 +624,78 @@ export function useGetApiAuthProfileSuspense<TData = Awaited<ReturnType<typeof g
 
 
 
-export const getPostApiEmailResendUrl = () => {
+export const getPatchApiAuthBaseBadgeUrl = () => {
+
+
+
+
+  return `/api/auth/base-badge`
+}
+
+/**
+ * Actualizar la divisa base de referencia del usuario sin alterar snapshots históricos de periodos cerrados
+ */
+export const patchApiAuthBaseBadge = async (patchApiAuthBaseBadgeBody: PatchApiAuthBaseBadgeBody, options?: Parameters<typeof apiClient>[1]): Promise<PatchApiAuthBaseBadge200> => {
+
+  return apiClient<PatchApiAuthBaseBadge200>(getPatchApiAuthBaseBadgeUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchApiAuthBaseBadgeBody)
+  }
+);}
+
+
+
+
+
+export const getPatchApiAuthBaseBadgeMutationKey = () => ['patchApiAuthBaseBadge'] as const;
+
+export const getPatchApiAuthBaseBadgeMutationOptions = <TError = ErrorType<PatchApiAuthBaseBadge400 | PatchApiAuthBaseBadge401 | PatchApiAuthBaseBadge500>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchApiAuthBaseBadge>>, TError,PatchApiAuthBaseBadgeMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof patchApiAuthBaseBadge>>, TError,PatchApiAuthBaseBadgeMutationVariables, TContext> => {
+
+const mutationKey = getPatchApiAuthBaseBadgeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof patchApiAuthBaseBadge>>, PatchApiAuthBaseBadgeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  patchApiAuthBaseBadge(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PatchApiAuthBaseBadgeMutationResult = NonNullable<Awaited<ReturnType<typeof patchApiAuthBaseBadge>>>
+    export type PatchApiAuthBaseBadgeMutationBody = BodyType<PatchApiAuthBaseBadgeBody>
+    export type PatchApiAuthBaseBadgeMutationError = ErrorType<PatchApiAuthBaseBadge400 | PatchApiAuthBaseBadge401 | PatchApiAuthBaseBadge500>
+    export type PatchApiAuthBaseBadgeMutationVariables = {data: BodyType<PatchApiAuthBaseBadgeBody>}
+
+    /** Actualizar la divisa base de referencia del usuario sin alterar snapshots históricos de periodos cerrados */
+export const usePatchApiAuthBaseBadge = <TError = ErrorType<PatchApiAuthBaseBadge400 | PatchApiAuthBaseBadge401 | PatchApiAuthBaseBadge500>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchApiAuthBaseBadge>>, TError,PatchApiAuthBaseBadgeMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof patchApiAuthBaseBadge>>,
+        TError,
+        PatchApiAuthBaseBadgeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPatchApiAuthBaseBadgeMutationOptions(options), queryClient);
+    }
+    export const getPostApiEmailResendUrl = () => {
 
 
 

@@ -21,7 +21,7 @@ export default function Profile(props: any) {
     handeResendVerify,
     isSubmitting,
   } = props;
-  const { Typography, Input, Select, FormControl, Button, Modal } =
+  const { Typography, Input, AutoComplete, FormControl, Button, Modal } =
     useComponents();
 
   return (
@@ -82,17 +82,19 @@ export default function Profile(props: any) {
             control={control}
             render={({ field: { onChange, value }, fieldState }) => (
               <FormControl fieldState={fieldState} withLabel={true}>
-                <Select
-                  label="Moneda"
-                  placeholder="Seleciona una opcion"
+                <AutoComplete
+                  label="Moneda por defecto"
+                  placeholder="Buscar moneda..."
                   id="badgeId"
-                  onChange={(e) => {
-                    onChange(e);
-                  }}
+                  instanceId="profile-badge-select"
+                  handleOnChange={(option: any) => onChange(option)}
                   options={currencyOptions}
                   iserror={!!fieldState.error}
                   value={value}
                 />
+                <p className="text-xs text-slate-500 mt-1">
+                  Se usará como divisa base en presupuestos consolidados (si no se configura, se usa USD). Cambiarla no altera los snapshots históricos de meses cerrados.
+                </p>
               </FormControl>
             )}
           />

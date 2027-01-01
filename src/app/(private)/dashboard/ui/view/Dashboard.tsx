@@ -11,7 +11,6 @@ import {
   Pie,
   Cell,
   Line,
-  Legend,
   LineChart,
 } from "recharts";
 import { getISOWeeksInYear } from "date-fns";
@@ -354,15 +353,11 @@ const Dashboard = memo((props: any) => {
                       backdropFilter: "blur(12px)",
                       color: "#f8fafc",
                     }}
-                    formatter={(value) => [
-                      `${data[0]?.symbol}${getCurrencyFormatter(data[0]?.code, Number(value))}`,
-                      "Monto",
+                    itemStyle={{ color: "#f8fafc" }}
+                    formatter={(value, name) => [
+                      `${data[0]?.symbol ?? ""}${getCurrencyFormatter(data[0]?.code, Number(value))}`,
+                      String(name ?? ""),
                     ]}
-                  />
-                  <Legend
-                    verticalAlign="bottom"
-                    height={36}
-                    iconType="circle"
                   />
                 </PieChart>
               </ResponsiveContainer>

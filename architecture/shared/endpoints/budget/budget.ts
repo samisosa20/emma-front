@@ -37,6 +37,16 @@ import type {
   GetApiBudgets400,
   GetApiBudgets401,
   GetApiBudgets500,
+  GetApiBudgetsConsolidated200,
+  GetApiBudgetsConsolidated400,
+  GetApiBudgetsConsolidated401,
+  GetApiBudgetsConsolidated500,
+  GetApiBudgetsConsolidatedParams,
+  GetApiBudgetsFxRate200,
+  GetApiBudgetsFxRate400,
+  GetApiBudgetsFxRate401,
+  GetApiBudgetsFxRate500,
+  GetApiBudgetsFxRateParams,
   GetApiBudgetsId200,
   GetApiBudgetsId400,
   GetApiBudgetsId401,
@@ -336,7 +346,333 @@ export const usePostApiBudgets = <TError = ErrorType<PostApiBudgets400 | PostApi
       > => {
       return useMutation(getPostApiBudgetsMutationOptions(options), queryClient);
     }
-    export const getGetApiBudgetsIdUrl = (id: string,) => {
+    export const getGetApiBudgetsConsolidatedUrl = (params?: GetApiBudgetsConsolidatedParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/budgets/consolidated?${stringifiedParams}` : `/api/budgets/consolidated`
+}
+
+/**
+ * Obtener presupuestos consolidados en divisa base y bolsas aisladas
+ */
+export const getApiBudgetsConsolidated = async (params?: GetApiBudgetsConsolidatedParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiBudgetsConsolidated200> => {
+
+  return apiClient<GetApiBudgetsConsolidated200>(getGetApiBudgetsConsolidatedUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetApiBudgetsConsolidatedQueryKey = (params?: GetApiBudgetsConsolidatedParams,) => {
+    const queryKey = [
+    `/api/budgets/consolidated`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, ErrorType<GetApiBudgetsConsolidated400 | GetApiBudgetsConsolidated401 | GetApiBudgetsConsolidated500>>;
+    }
+
+
+export const getGetApiBudgetsConsolidatedQueryOptions = <TData = Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError = ErrorType<GetApiBudgetsConsolidated400 | GetApiBudgetsConsolidated401 | GetApiBudgetsConsolidated500>>(params?: GetApiBudgetsConsolidatedParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiBudgetsConsolidatedQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiBudgetsConsolidated>>> = ({ signal }) => getApiBudgetsConsolidated(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError> }
+}
+
+export type GetApiBudgetsConsolidatedQueryResult = NonNullable<Awaited<ReturnType<typeof getApiBudgetsConsolidated>>>
+export type GetApiBudgetsConsolidatedQueryError = ErrorType<GetApiBudgetsConsolidated400 | GetApiBudgetsConsolidated401 | GetApiBudgetsConsolidated500>
+
+
+/** Obtener presupuestos consolidados en divisa base y bolsas aisladas */
+export function useGetApiBudgetsConsolidated<TData = Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError = ErrorType<GetApiBudgetsConsolidated400 | GetApiBudgetsConsolidated401 | GetApiBudgetsConsolidated500>>(
+ params: undefined |  GetApiBudgetsConsolidatedParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiBudgetsConsolidated>>,
+          TError,
+          Awaited<ReturnType<typeof getApiBudgetsConsolidated>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError> }
+/** Obtener presupuestos consolidados en divisa base y bolsas aisladas */
+export function useGetApiBudgetsConsolidated<TData = Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError = ErrorType<GetApiBudgetsConsolidated400 | GetApiBudgetsConsolidated401 | GetApiBudgetsConsolidated500>>(
+ params?: GetApiBudgetsConsolidatedParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiBudgetsConsolidated>>,
+          TError,
+          Awaited<ReturnType<typeof getApiBudgetsConsolidated>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError> }
+/** Obtener presupuestos consolidados en divisa base y bolsas aisladas */
+export function useGetApiBudgetsConsolidated<TData = Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError = ErrorType<GetApiBudgetsConsolidated400 | GetApiBudgetsConsolidated401 | GetApiBudgetsConsolidated500>>(
+ params?: GetApiBudgetsConsolidatedParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError> }
+/** Obtener presupuestos consolidados en divisa base y bolsas aisladas */
+export function useGetApiBudgetsConsolidated<TData = Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError = ErrorType<GetApiBudgetsConsolidated400 | GetApiBudgetsConsolidated401 | GetApiBudgetsConsolidated500>>(
+ params?: GetApiBudgetsConsolidatedParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError> } {
+
+  const queryOptions = getGetApiBudgetsConsolidatedQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetApiBudgetsConsolidatedSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError = ErrorType<GetApiBudgetsConsolidated400 | GetApiBudgetsConsolidated401 | GetApiBudgetsConsolidated500>>(params?: GetApiBudgetsConsolidatedParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiBudgetsConsolidatedQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiBudgetsConsolidated>>> = ({ signal }) => getApiBudgetsConsolidated(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+}
+
+export type GetApiBudgetsConsolidatedSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiBudgetsConsolidated>>>
+export type GetApiBudgetsConsolidatedSuspenseQueryError = ErrorType<GetApiBudgetsConsolidated400 | GetApiBudgetsConsolidated401 | GetApiBudgetsConsolidated500>
+
+
+/** Obtener presupuestos consolidados en divisa base y bolsas aisladas */
+export function useGetApiBudgetsConsolidatedSuspense<TData = Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError = ErrorType<GetApiBudgetsConsolidated400 | GetApiBudgetsConsolidated401 | GetApiBudgetsConsolidated500>>(
+ params: undefined |  GetApiBudgetsConsolidatedParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError> }
+/** Obtener presupuestos consolidados en divisa base y bolsas aisladas */
+export function useGetApiBudgetsConsolidatedSuspense<TData = Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError = ErrorType<GetApiBudgetsConsolidated400 | GetApiBudgetsConsolidated401 | GetApiBudgetsConsolidated500>>(
+ params?: GetApiBudgetsConsolidatedParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError> }
+/** Obtener presupuestos consolidados en divisa base y bolsas aisladas */
+export function useGetApiBudgetsConsolidatedSuspense<TData = Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError = ErrorType<GetApiBudgetsConsolidated400 | GetApiBudgetsConsolidated401 | GetApiBudgetsConsolidated500>>(
+ params?: GetApiBudgetsConsolidatedParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError> }
+/** Obtener presupuestos consolidados en divisa base y bolsas aisladas */
+export function useGetApiBudgetsConsolidatedSuspense<TData = Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError = ErrorType<GetApiBudgetsConsolidated400 | GetApiBudgetsConsolidated401 | GetApiBudgetsConsolidated500>>(
+ params?: GetApiBudgetsConsolidatedParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError> } {
+
+  const queryOptions = getGetApiBudgetsConsolidatedSuspenseQueryOptions(params,options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsConsolidated>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetApiBudgetsFxRateUrl = (params: GetApiBudgetsFxRateParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/budgets/fx-rate?${stringifiedParams}` : `/api/budgets/fx-rate`
+}
+
+/**
+ * Consultar automáticamente la tasa FX entre una moneda de presupuesto y la divisa base del usuario
+ */
+export const getApiBudgetsFxRate = async (params: GetApiBudgetsFxRateParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiBudgetsFxRate200> => {
+
+  return apiClient<GetApiBudgetsFxRate200>(getGetApiBudgetsFxRateUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetApiBudgetsFxRateQueryKey = (params?: GetApiBudgetsFxRateParams,) => {
+    const queryKey = [
+    `/api/budgets/fx-rate`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiBudgetsFxRate>>, ErrorType<GetApiBudgetsFxRate400 | GetApiBudgetsFxRate401 | GetApiBudgetsFxRate500>>;
+    }
+
+
+export const getGetApiBudgetsFxRateQueryOptions = <TData = Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError = ErrorType<GetApiBudgetsFxRate400 | GetApiBudgetsFxRate401 | GetApiBudgetsFxRate500>>(params: GetApiBudgetsFxRateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiBudgetsFxRateQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiBudgetsFxRate>>> = ({ signal }) => getApiBudgetsFxRate(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError> }
+}
+
+export type GetApiBudgetsFxRateQueryResult = NonNullable<Awaited<ReturnType<typeof getApiBudgetsFxRate>>>
+export type GetApiBudgetsFxRateQueryError = ErrorType<GetApiBudgetsFxRate400 | GetApiBudgetsFxRate401 | GetApiBudgetsFxRate500>
+
+
+/** Consultar automáticamente la tasa FX entre una moneda de presupuesto y la divisa base del usuario */
+export function useGetApiBudgetsFxRate<TData = Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError = ErrorType<GetApiBudgetsFxRate400 | GetApiBudgetsFxRate401 | GetApiBudgetsFxRate500>>(
+ params: GetApiBudgetsFxRateParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiBudgetsFxRate>>,
+          TError,
+          Awaited<ReturnType<typeof getApiBudgetsFxRate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError> }
+/** Consultar automáticamente la tasa FX entre una moneda de presupuesto y la divisa base del usuario */
+export function useGetApiBudgetsFxRate<TData = Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError = ErrorType<GetApiBudgetsFxRate400 | GetApiBudgetsFxRate401 | GetApiBudgetsFxRate500>>(
+ params: GetApiBudgetsFxRateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiBudgetsFxRate>>,
+          TError,
+          Awaited<ReturnType<typeof getApiBudgetsFxRate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError> }
+/** Consultar automáticamente la tasa FX entre una moneda de presupuesto y la divisa base del usuario */
+export function useGetApiBudgetsFxRate<TData = Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError = ErrorType<GetApiBudgetsFxRate400 | GetApiBudgetsFxRate401 | GetApiBudgetsFxRate500>>(
+ params: GetApiBudgetsFxRateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError> }
+/** Consultar automáticamente la tasa FX entre una moneda de presupuesto y la divisa base del usuario */
+export function useGetApiBudgetsFxRate<TData = Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError = ErrorType<GetApiBudgetsFxRate400 | GetApiBudgetsFxRate401 | GetApiBudgetsFxRate500>>(
+ params: GetApiBudgetsFxRateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError> } {
+
+  const queryOptions = getGetApiBudgetsFxRateQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetApiBudgetsFxRateSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError = ErrorType<GetApiBudgetsFxRate400 | GetApiBudgetsFxRate401 | GetApiBudgetsFxRate500>>(params: GetApiBudgetsFxRateParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiBudgetsFxRateQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiBudgetsFxRate>>> = ({ signal }) => getApiBudgetsFxRate(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+}
+
+export type GetApiBudgetsFxRateSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiBudgetsFxRate>>>
+export type GetApiBudgetsFxRateSuspenseQueryError = ErrorType<GetApiBudgetsFxRate400 | GetApiBudgetsFxRate401 | GetApiBudgetsFxRate500>
+
+
+/** Consultar automáticamente la tasa FX entre una moneda de presupuesto y la divisa base del usuario */
+export function useGetApiBudgetsFxRateSuspense<TData = Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError = ErrorType<GetApiBudgetsFxRate400 | GetApiBudgetsFxRate401 | GetApiBudgetsFxRate500>>(
+ params: GetApiBudgetsFxRateParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError> }
+/** Consultar automáticamente la tasa FX entre una moneda de presupuesto y la divisa base del usuario */
+export function useGetApiBudgetsFxRateSuspense<TData = Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError = ErrorType<GetApiBudgetsFxRate400 | GetApiBudgetsFxRate401 | GetApiBudgetsFxRate500>>(
+ params: GetApiBudgetsFxRateParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError> }
+/** Consultar automáticamente la tasa FX entre una moneda de presupuesto y la divisa base del usuario */
+export function useGetApiBudgetsFxRateSuspense<TData = Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError = ErrorType<GetApiBudgetsFxRate400 | GetApiBudgetsFxRate401 | GetApiBudgetsFxRate500>>(
+ params: GetApiBudgetsFxRateParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError> }
+/** Consultar automáticamente la tasa FX entre una moneda de presupuesto y la divisa base del usuario */
+export function useGetApiBudgetsFxRateSuspense<TData = Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError = ErrorType<GetApiBudgetsFxRate400 | GetApiBudgetsFxRate401 | GetApiBudgetsFxRate500>>(
+ params: GetApiBudgetsFxRateParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError> } {
+
+  const queryOptions = getGetApiBudgetsFxRateSuspenseQueryOptions(params,options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsFxRate>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetApiBudgetsIdUrl = (id: string,) => {
 
 
 

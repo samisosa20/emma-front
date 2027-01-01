@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "react-toastify";
@@ -10,16 +10,17 @@ import { AuthApiAdapter } from "@@/infrastructure/auth-api.adapter";
 
 import { customConfigHeader } from "@/share/helpers";
 import { paramsProfileSchema, destroyAccountSchema } from "@/share/validation";
-import type {
-  ParamsProfileSchema,
-  DestroyAccountSchema,
-} from "@/share/validation";
+import type { DestroyAccountSchema } from "@/share/validation";
 
-import { useGetApiAuthProfileSuspense } from "@@@/endpoints/auth/auth";
+import {
+  useGetApiAuthProfileSuspense,
+  usePatchApiAuthBaseBadge,
+} from "@@@/endpoints/auth/auth";
 import { authClient } from "@/share/lib/auth-client";
 
 export default function useProfileViewModel() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { data: session } = authClient.useSession();
   const user = session?.user || {
     email: "",
@@ -53,34 +54,7 @@ export default function useProfileViewModel() {
   });
 
   const { isLoading, data, isError } = useGetApiAuthProfileSuspense();
-
-  const mutation = useMutation({
-    mutationFn: async (data: ParamsProfileSchema) => {
-      const user = localStorage.getItem("fiona-user");
-      if (user) {
-        const { updateProfile } = new AuthUseCase(
-          new AuthApiAdapter({
-            baseUrl: "/api",
-            customConfig: customConfigHeader(),
-          }),
-        );
-        const result = await updateProfile(0, {
-          ...data,
-          badge_id: data.badgeId,
-        });
-        if (result.error) {
-          toast.error(result.message);
-          setIsSubmitting(true);
-          return;
-        }
-        const profile = JSON.parse(localStorage.getItem("fiona-user") ?? "{}");
-        profile.name = data.name;
-        profile.currency = Number(data.badgeId);
-        localStorage.setItem("fiona-user", JSON.stringify(profile));
-        toast.success(result.message);
-      }
-    },
-  });
+  const updateBaseBadgeMutation = usePatchApiAuthBaseBadge();
 
   const mutationDestroy = useMutation({
     mutationFn: async () => {
@@ -137,13 +111,44 @@ export default function useProfileViewModel() {
     }
   };
 
-  const onSubmit = (data: any) => {
+  const onSubmit = (formData: any) => {
+    const selectedBadgeId =
+      typeof formData.badgeId === "object" && formData.badgeId !== null
+        ? String(formData.badgeId.value)
+        : String(formData.badgeId ?? "");
+
+    if (!selectedBadgeId) {
+      toast.error("Selecciona una moneda válida");
+      return;
+    }
+
     setIsSubmitting(true);
-    mutation.mutate({
-      name: data.name,
-      badge_id: data.badge_id,
-      ...(data.password && data.password !== "" && { password: data.password }),
-    });
+    updateBaseBadgeMutation.mutate(
+      { data: { badgeId: selectedBadgeId } },
+      {
+        onSuccess: (res) => {
+          const savedUser = localStorage.getItem("fiona-user");
+          if (savedUser) {
+            try {
+              const profile = JSON.parse(savedUser);
+              profile.badgeId = selectedBadgeId;
+              localStorage.setItem("fiona-user", JSON.stringify(profile));
+            } catch {
+              // ignore localStorage parse error
+            }
+          }
+          toast.success(
+            `Moneda por defecto actualizada a ${res.badge?.code ?? "nueva moneda"}`,
+          );
+          queryClient.invalidateQueries();
+          setIsSubmitting(false);
+        },
+        onError: () => {
+          toast.error("No se pudo actualizar la moneda por defecto");
+          setIsSubmitting(false);
+        },
+      },
+    );
   };
 
   const handleLogout = async () => {
@@ -166,9 +171,16 @@ export default function useProfileViewModel() {
 
   useEffect(() => {
     if (data) {
-      reset(data);
+      const matchedBadge = currencyOptions.find(
+        (opt) => opt.value === String(data.badgeId ?? ""),
+      );
+      reset({
+        name: data.name ?? "",
+        password: undefined,
+        badgeId: matchedBadge ?? String(data.badgeId ?? ""),
+      });
     }
-  }, [data, reset]);
+  }, [data, currencyOptions, reset]);
 
   return {
     data,

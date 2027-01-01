@@ -7,6 +7,7 @@ import useComponents from "@/share/components";
 // Helpers
 import { getCurrencyFormatter } from "@/share/helpers";
 import CurrencyBadgeFlag from "@/app/(private)/components/CurrencyBadgeFlag";
+import MobileCardSlider from "@/app/(private)/components/MobileCardSlider";
 
 /**
  * ⚡ Bolt Optimization: Memoization of Payments View
@@ -108,9 +109,13 @@ const Payments = memo((props: any) => {
       </div>
 
       {/* Summary Cards Layout */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-wf-gutter mb-6 sm:mb-wf-xl">
+      <MobileCardSlider
+        gridClassName="md:pb-0 md:grid md:grid-cols-2 md:gap-wf-gutter"
+        dotsHideClassName="md:hidden"
+        wrapperClassName="mb-6 sm:mb-wf-xl"
+      >
         {/* Total Upcoming Expense */}
-        <div className="bg-wf-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-[0_4px_12px_rgba(4,12,33,0.05)] flex flex-col justify-between border border-wf-outline-variant/30 relative overflow-hidden w-full min-w-0">
+        <div className="min-w-[85%] shrink-0 snap-center md:min-w-0 bg-wf-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-[0_4px_12px_rgba(4,12,33,0.05)] flex flex-col justify-between border border-wf-outline-variant/30 relative overflow-hidden w-full">
           <div className="absolute top-0 right-0 p-4 opacity-10">
             <span className="material-symbols-outlined text-6xl">outbound</span>
           </div>
@@ -135,7 +140,7 @@ const Payments = memo((props: any) => {
         </div>
 
         {/* Total Upcoming Income */}
-        <div className="bg-wf-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-[0_4px_12px_rgba(4,12,33,0.05)] flex flex-col justify-between border border-wf-outline-variant/30 relative overflow-hidden w-full min-w-0">
+        <div className="min-w-[85%] shrink-0 snap-center md:min-w-0 bg-wf-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-[0_4px_12px_rgba(4,12,33,0.05)] flex flex-col justify-between border border-wf-outline-variant/30 relative overflow-hidden w-full">
           <div className="absolute top-0 right-0 p-4 opacity-10">
             <span className="material-symbols-outlined text-6xl">
               call_received
@@ -160,7 +165,7 @@ const Payments = memo((props: any) => {
             </p>
           </div>
         </div>
-      </div>
+      </MobileCardSlider>
 
       {/* Recurring Payments Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-wf-gutter">

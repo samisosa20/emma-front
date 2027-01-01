@@ -15,6 +15,7 @@ export default function useIncomeDistributionViewModel() {
     [session?.badges],
   );
 
+  const [periodMode, setPeriodMode] = useState<"monthly" | "yearly">("monthly");
   const [selectedBadgeId, setSelectedBadgeId] = useState<string | undefined>(
     undefined,
   );
@@ -43,7 +44,8 @@ export default function useIncomeDistributionViewModel() {
   // Fetch 50/30/20 report data using the generated suspense hook
   const { data: rawReport } = useGetApiReportsIncomeDistributionSuspense(
     {
-      month: filters.month,
+      period: periodMode,
+      ...(periodMode === "monthly" ? { month: filters.month } : {}),
       year: filters.year,
       ...(activeBadgeId && { badgeId: activeBadgeId }),
     },
@@ -52,6 +54,7 @@ export default function useIncomeDistributionViewModel() {
         queryKey: [
           "report",
           "income-distribution",
+          periodMode,
           filters.month,
           filters.year,
           activeBadgeId,
@@ -104,5 +107,7 @@ export default function useIncomeDistributionViewModel() {
     filters,
     monthIndex,
     handleChangeSlideStepper,
+    periodMode,
+    setPeriodMode,
   };
 }

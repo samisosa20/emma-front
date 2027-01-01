@@ -11,5 +11,8 @@ export type PutApiBudgetsIdBody = {
   badgeId?: string;
   amount?: number;
   periodId?: string;
+  isConsolidated?: boolean;
+  /** @nullable */
+  fxRateUsed?: number | null;
   categoryId?: string;
 };
