@@ -24,6 +24,16 @@ const ConsolidatedYearView = ({ year }: { year: number }) => {
       toggleExpand={vm.toggleExpand}
       search={vm.search}
       setSearch={vm.setSearch}
+      isSyncingFx={vm.isSyncingFx}
+      onAutoSyncFx={vm.onAutoSyncFx}
+      editingFxBadge={vm.editingFxBadge}
+      manualRateInput={vm.manualRateInput}
+      setManualRateInput={vm.setManualRateInput}
+      isFetchingFxRate={vm.isFetchingFxRate}
+      onOpenFxModal={vm.onOpenFxModal}
+      onCloseFxModal={vm.onCloseFxModal}
+      onFetchAutoRateForModal={vm.onFetchAutoRateForModal}
+      onSaveManualFx={vm.onSaveManualFx}
     />
   );
 };

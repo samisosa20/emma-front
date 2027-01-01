@@ -6,11 +6,14 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { GetApiEventsId200CategoriesItem } from './getApiEventsId200CategoriesItem';
+import type { GetApiEventsId200Consolidated } from './getApiEventsId200Consolidated';
 import type { GetApiEventsId200MovementsItem } from './getApiEventsId200MovementsItem';
 
 export type GetApiEventsId200 = {
   movements: GetApiEventsId200MovementsItem[];
   categories: GetApiEventsId200CategoriesItem[];
+  /** @nullable */
+  consolidated?: GetApiEventsId200Consolidated;
   id: string;
   name: string;
   endEvent: string;

@@ -1,11 +1,13 @@
 "use client";
 import React, { useState, memo, useMemo } from "react";
+import Link from "next/link";
 import { Controller } from "react-hook-form";
 import { useRouter } from "next/navigation";
 
 //components
 import useComponents from "@/share/components";
 import useComponentsLayout from "../../../../components";
+import MobileCardSlider from "@/app/(private)/components/MobileCardSlider";
 
 // Helpers
 import {
@@ -50,6 +52,20 @@ const EventsDetail = memo((props: any) => {
    * 📊 Impact: O(1) lookup instead of O(n) during each render cycle.
    */
   const eventType = eventTypesMap[data?.type || "event"];
+  const consolidated = data?.consolidated;
+  const baseBadge = consolidated?.baseBadge;
+
+  const consolidatedExpenses = useMemo(
+    () =>
+      (consolidated?.categories ?? []).filter((c: any) => c.type === "expense"),
+    [consolidated?.categories],
+  );
+
+  const consolidatedIncomes = useMemo(
+    () =>
+      (consolidated?.categories ?? []).filter((c: any) => c.type === "income"),
+    [consolidated?.categories],
+  );
 
   /**
    * ⚡ Bolt Optimization: Memoize derived event metrics.
@@ -146,24 +162,251 @@ const EventsDetail = memo((props: any) => {
               )}
             </div>
             <p className="text-wf-body-regular text-wf-on-surface-variant">
-              Seguimiento integral para este evento financiero.
+              Seguimiento integral
+              {baseBadge?.code ? ` consolidado en ${baseBadge.code}` : ""} para
+              este evento financiero.
             </p>
           </div>
-          <button
-            onClick={() => setIsEditPanelOpen(!isEditPanelOpen)}
-            aria-expanded={isEditPanelOpen}
-            aria-controls="edit-event-panel"
-            className="bg-white border border-wf-outline px-wf-lg py-wf-sm rounded-lg font-semibold text-wf-primary flex items-center gap-2 hover:bg-wf-surface-container-low transition-all shadow-sm"
-          >
-            <span
-              className="material-symbols-outlined text-[20px]"
-              aria-hidden="true"
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {baseBadge && (
+              <div className="flex items-center gap-2 rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2">
+                <span className="text-[11px] font-mono uppercase text-slate-400 whitespace-nowrap">
+                  Divisa base
+                </span>
+                <CurrencyBadgeFlag badge={baseBadge} />
+                <Link
+                  href="/profile"
+                  className="text-[10px] font-mono text-slate-400 hover:text-emerald-400 underline whitespace-nowrap ml-1"
+                >
+                  Cambiar en perfil
+                </Link>
+              </div>
+            )}
+            <button
+              onClick={() => setIsEditPanelOpen(!isEditPanelOpen)}
+              aria-expanded={isEditPanelOpen}
+              aria-controls="edit-event-panel"
+              className="bg-white border border-wf-outline px-wf-lg py-wf-sm rounded-lg font-semibold text-wf-primary flex items-center gap-2 hover:bg-wf-surface-container-low transition-all shadow-sm"
             >
-              edit
-            </span>
-            Editar Evento
-          </button>
+              <span
+                className="material-symbols-outlined text-[20px]"
+                aria-hidden="true"
+              >
+                edit
+              </span>
+              Editar Evento
+            </button>
+          </div>
         </div>
+
+        {/* Consolidated KPI Summary */}
+        {consolidated && baseBadge && (
+          <div className="space-y-3">
+            <MobileCardSlider gridClassName="md:grid md:grid-cols-3 md:overflow-visible md:pb-0">
+              <div className="min-w-[85%] sm:min-w-[60%] md:min-w-0 snap-center rounded-2xl bg-slate-900/80 border border-slate-800 p-4 shadow-sm">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] font-mono uppercase text-slate-400">
+                    Total Gastado
+                  </span>
+                  <CurrencyBadgeFlag badge={baseBadge} />
+                </div>
+                <div className="text-xl font-bold font-mono text-rose-400">
+                  {baseBadge.symbol}
+                  {getCurrencyFormatter(
+                    baseBadge.code,
+                    Number(consolidated.totalExpensesBase ?? 0),
+                  )}
+                </div>
+              </div>
+
+              <div className="min-w-[85%] sm:min-w-[60%] md:min-w-0 snap-center rounded-2xl bg-slate-900/80 border border-slate-800 p-4 shadow-sm">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] font-mono uppercase text-slate-400">
+                    Total Ingresado
+                  </span>
+                  <CurrencyBadgeFlag badge={baseBadge} />
+                </div>
+                <div className="text-xl font-bold font-mono text-emerald-400">
+                  {baseBadge.symbol}
+                  {getCurrencyFormatter(
+                    baseBadge.code,
+                    Number(consolidated.totalIncomesBase ?? 0),
+                  )}
+                </div>
+              </div>
+
+              <div className="min-w-[85%] sm:min-w-[60%] md:min-w-0 snap-center rounded-2xl bg-slate-900/80 border border-emerald-500/30 p-4 shadow-sm">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] font-mono uppercase text-slate-400">
+                    Balance Neto
+                  </span>
+                  <CurrencyBadgeFlag badge={baseBadge} />
+                </div>
+                <div
+                  className={`text-xl font-bold font-mono ${
+                    Number(consolidated.netBalanceBase ?? 0) >= 0
+                      ? "text-emerald-400"
+                      : "text-rose-400"
+                  }`}
+                >
+                  {baseBadge.symbol}
+                  {getCurrencyFormatter(
+                    baseBadge.code,
+                    Number(consolidated.netBalanceBase ?? 0),
+                  )}
+                </div>
+              </div>
+            </MobileCardSlider>
+
+            {consolidated.missingFxBadges &&
+              consolidated.missingFxBadges.length > 0 && (
+                <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-4 py-2.5 text-xs font-mono text-amber-300">
+                  No se encontró tasa FX para:{" "}
+                  {consolidated.missingFxBadges.join(", ")}. Esos movimientos no
+                  se incluyeron en el consolidado.
+                </div>
+              )}
+
+            {(consolidatedExpenses.length > 0 ||
+              consolidatedIncomes.length > 0) && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-wf-gutter">
+                <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-wf-lg space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-[12px] font-mono font-semibold text-rose-300 uppercase tracking-wider">
+                      Gastos por categoría ({baseBadge.code})
+                    </h3>
+                  </div>
+                  <div className="space-y-3">
+                    {consolidatedExpenses.map((cat: any) => (
+                      <div key={cat.id}>
+                        <div className="flex justify-between text-xs mb-1">
+                          <span className="font-medium text-slate-200">
+                            {cat.name} ({cat.percentage}%)
+                          </span>
+                          <span className="font-bold font-mono text-rose-300">
+                            {baseBadge.symbol}
+                            {getCurrencyFormatter(
+                              baseBadge.code,
+                              Number(cat.amountBase),
+                            )}
+                          </span>
+                        </div>
+                        <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                          <div
+                            className="h-full rounded-full"
+                            style={{
+                              width: `${Math.min(100, Math.max(0, Number(cat.percentage)))}%`,
+                              backgroundColor: cat.color || "#fb7185",
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                    {consolidatedExpenses.length === 0 && (
+                      <p className="text-xs text-slate-400 italic">
+                        No hay gastos consolidados.
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-wf-lg space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-[12px] font-mono font-semibold text-emerald-300 uppercase tracking-wider">
+                      Ingresos por categoría ({baseBadge.code})
+                    </h3>
+                  </div>
+                  <div className="space-y-3">
+                    {consolidatedIncomes.map((cat: any) => (
+                      <div key={cat.id}>
+                        <div className="flex justify-between text-xs mb-1">
+                          <span className="font-medium text-slate-200">
+                            {cat.name} ({cat.percentage}%)
+                          </span>
+                          <span className="font-bold font-mono text-emerald-300">
+                            {baseBadge.symbol}
+                            {getCurrencyFormatter(
+                              baseBadge.code,
+                              Number(cat.amountBase),
+                            )}
+                          </span>
+                        </div>
+                        <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                          <div
+                            className="h-full rounded-full"
+                            style={{
+                              width: `${Math.min(100, Math.max(0, Number(cat.percentage)))}%`,
+                              backgroundColor: cat.color || "#34d399",
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                    {consolidatedIncomes.length === 0 && (
+                      <p className="text-xs text-slate-400 italic">
+                        No hay ingresos consolidados.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {consolidated.breakdownByBadge &&
+              consolidated.breakdownByBadge.length > 0 && (
+                <details className="rounded-xl bg-slate-900/50 border border-slate-800/80 px-4 py-3">
+                  <summary className="cursor-pointer text-xs font-mono uppercase tracking-wider text-slate-300">
+                    Desglose por divisa nativa (
+                    {consolidated.breakdownByBadge.length})
+                  </summary>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
+                    {consolidated.breakdownByBadge.map((b: any) => (
+                      <div
+                        key={b.badgeId}
+                        className="rounded-lg bg-slate-950/60 border border-slate-800 p-3 space-y-1.5 text-xs font-mono"
+                      >
+                        <div className="flex items-center justify-between">
+                          <CurrencyBadgeFlag badge={b} />
+                          <span className="text-[10px] text-slate-400">
+                            FX: {b.fxRateUsed ?? "N/A"}
+                            {b.isEstimated ? " (est.)" : ""}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-slate-300">
+                          <span>Gasto orig:</span>
+                          <span>
+                            {b.symbol}
+                            {getCurrencyFormatter(
+                              b.code,
+                              Number(b.expensesOriginal),
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-slate-300">
+                          <span>Ingreso orig:</span>
+                          <span>
+                            {b.symbol}
+                            {getCurrencyFormatter(
+                              b.code,
+                              Number(b.incomesOriginal),
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-emerald-400 pt-1 border-t border-slate-800">
+                          <span>Neto ({baseBadge.code}):</span>
+                          <span>
+                            {b.netBase !== null
+                              ? `${baseBadge.symbol}${getCurrencyFormatter(baseBadge.code, Number(b.netBase))}`
+                              : "Sin FX"}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              )}
+          </div>
+        )}
 
         {/* Balanced Section: Expenses & Income */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-wf-gutter">

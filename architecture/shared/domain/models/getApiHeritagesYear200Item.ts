@@ -6,8 +6,11 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { GetApiHeritagesYear200ItemBalancesItem } from './getApiHeritagesYear200ItemBalancesItem';
+import type { GetApiHeritagesYear200ItemConsolidated } from './getApiHeritagesYear200ItemConsolidated';
 
 export type GetApiHeritagesYear200Item = {
   year: number;
   balances: GetApiHeritagesYear200ItemBalancesItem[];
+  /** @nullable */
+  consolidated?: GetApiHeritagesYear200ItemConsolidated;
 };

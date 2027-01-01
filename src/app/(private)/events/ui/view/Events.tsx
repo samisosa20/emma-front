@@ -31,6 +31,8 @@ const EventCard = memo(
     isLarge: boolean;
   }) => {
     const eventType = eventTypesMap[event.type || "event"] || eventTypesMap.event;
+    const consolidated = event.consolidated;
+    const baseBadge = consolidated?.baseBadge;
 
     // ⚡ Bolt Optimization: Single-pass balance categorization
     const { expenses, incomes } = (event.balances || []).reduce(
@@ -47,6 +49,12 @@ const EventCard = memo(
         incomes: [] as GetApiEvents200ContentItemBalancesItem[],
       },
     );
+
+    const showNativeBreakdown =
+      !consolidated ||
+      (event.balances || []).length > 1 ||
+      (baseBadge?.code &&
+        (event.balances || []).some((b) => b.code !== baseBadge.code));
 
     return (
       <Link
@@ -103,65 +111,158 @@ const EventCard = memo(
         </div>
 
         <div className="mt-auto pt-4 border-t border-wf-surface-variant flex flex-col gap-3">
-          {expenses.length > 0 && (
-            <div>
-              <div className="text-sm text-wf-on-surface-variant mb-1">
-                Gastado
+          {consolidated && baseBadge ? (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                  Consolidado
+                </span>
+                <CurrencyBadgeFlag badge={baseBadge} />
               </div>
-              <div className="flex flex-col gap-1">
-                {expenses.map((balance, bIndex) => (
-                  <div
-                    key={bIndex}
-                    className="font-wf-currency-display text-[22px] text-wf-on-background font-bold flex items-baseline gap-1"
-                  >
-                    <span>
-                      {balance.symbol}
-                      {getCurrencyFormatter(
-                        balance.code,
-                        Number(balance.balance),
-                      )}
-                    </span>
-                    <CurrencyBadgeFlag
-                      badge={{
-                        code: balance.code,
-                        flag: balance.flag,
-                        symbol: balance.symbol,
-                      }}
-                    />
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <div className="text-[11px] text-wf-on-surface-variant">
+                    Gastado
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
-          {incomes.length > 0 && (
-            <div>
-              <div className="text-sm text-wf-on-surface-variant mb-1">
-                Ingresado
-              </div>
-              <div className="flex flex-col gap-1">
-                {incomes.map((balance, bIndex) => (
-                  <div
-                    key={bIndex}
-                    className="font-wf-currency-display text-[22px] text-wf-on-background font-bold flex items-baseline gap-1"
-                  >
-                    <span>
-                      {balance.symbol}
-                      {getCurrencyFormatter(
-                        balance.code,
-                        Number(balance.balance),
-                      )}
-                    </span>
-                    <CurrencyBadgeFlag
-                      badge={{
-                        code: balance.code,
-                        flag: balance.flag,
-                        symbol: balance.symbol,
-                      }}
-                    />
+                  <div className="font-wf-currency-display text-[18px] text-rose-400 font-bold">
+                    {baseBadge.symbol}
+                    {getCurrencyFormatter(
+                      baseBadge.code,
+                      Number(consolidated.totalExpensesBase ?? 0),
+                    )}
                   </div>
-                ))}
+                </div>
+                {Number(consolidated.totalIncomesBase ?? 0) > 0 && (
+                  <div>
+                    <div className="text-[11px] text-wf-on-surface-variant">
+                      Ingresado
+                    </div>
+                    <div className="font-wf-currency-display text-[18px] text-emerald-400 font-bold">
+                      {baseBadge.symbol}
+                      {getCurrencyFormatter(
+                        baseBadge.code,
+                        Number(consolidated.totalIncomesBase ?? 0),
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {Number(consolidated.totalIncomesBase ?? 0) > 0 && (
+                <div className="flex items-center justify-between pt-2 border-t border-slate-800/70 text-xs font-mono">
+                  <span className="text-slate-400">Balance neto</span>
+                  <span
+                    className={
+                      Number(consolidated.netBalanceBase ?? 0) >= 0
+                        ? "text-emerald-400 font-bold"
+                        : "text-rose-400 font-bold"
+                    }
+                  >
+                    {baseBadge.symbol}
+                    {getCurrencyFormatter(
+                      baseBadge.code,
+                      Number(consolidated.netBalanceBase ?? 0),
+                    )}
+                  </span>
+                </div>
+              )}
+
+              {consolidated.missingFxBadges &&
+                consolidated.missingFxBadges.length > 0 && (
+                  <div className="px-2 py-1 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[10px] font-mono">
+                    Sin tasa FX: {consolidated.missingFxBadges.join(", ")}
+                  </div>
+                )}
+
+              {showNativeBreakdown && (expenses.length > 0 || incomes.length > 0) && (
+                <div className="pt-2 border-t border-slate-800/60 space-y-1">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
+                    Nativo
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {[...expenses, ...incomes].map((balance, bIndex) => (
+                      <div
+                        key={bIndex}
+                        className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-300 bg-slate-900/50 border border-slate-800 rounded-md px-2 py-0.5"
+                      >
+                        <CurrencyBadgeFlag badge={balance} />
+                        <span>
+                          {balance.symbol}
+                          {getCurrencyFormatter(
+                            balance.code,
+                            Number(balance.balance),
+                          )}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
+          ) : (
+            <>
+              {expenses.length > 0 && (
+                <div>
+                  <div className="text-sm text-wf-on-surface-variant mb-1">
+                    Gastado
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    {expenses.map((balance, bIndex) => (
+                      <div
+                        key={bIndex}
+                        className="font-wf-currency-display text-[22px] text-wf-on-background font-bold flex items-baseline gap-1"
+                      >
+                        <span>
+                          {balance.symbol}
+                          {getCurrencyFormatter(
+                            balance.code,
+                            Number(balance.balance),
+                          )}
+                        </span>
+                        <CurrencyBadgeFlag
+                          badge={{
+                            code: balance.code,
+                            flag: balance.flag,
+                            symbol: balance.symbol,
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {incomes.length > 0 && (
+                <div>
+                  <div className="text-sm text-wf-on-surface-variant mb-1">
+                    Ingresado
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    {incomes.map((balance, bIndex) => (
+                      <div
+                        key={bIndex}
+                        className="font-wf-currency-display text-[22px] text-wf-on-background font-bold flex items-baseline gap-1"
+                      >
+                        <span>
+                          {balance.symbol}
+                          {getCurrencyFormatter(
+                            balance.code,
+                            Number(balance.balance),
+                          )}
+                        </span>
+                        <CurrencyBadgeFlag
+                          badge={{
+                            code: balance.code,
+                            flag: balance.flag,
+                            symbol: balance.symbol,
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       </Link>
@@ -179,6 +280,9 @@ interface ModelProps {
 const Events = (props: ModelProps) => {
   const { search, setSearch, debouncedSearch, filteredEvents } = props;
   const { Typography } = useComponents();
+  const baseBadge = filteredEvents.find(
+    (e) => e.consolidated?.baseBadge,
+  )?.consolidated?.baseBadge;
 
   return (
     <div className="flex flex-col gap-wf-xl">
@@ -189,11 +293,26 @@ const Events = (props: ModelProps) => {
             Eventos
           </h1>
           <p className="font-wf-body-regular text-base text-wf-on-surface-variant">
-            Realiza un seguimiento del gasto para proyectos, viajes o hitos
-            específicos.
+            Realiza un seguimiento del gasto
+            {baseBadge?.code ? ` consolidado en ${baseBadge.code}` : ""} para
+            proyectos, viajes o hitos específicos.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-wf-sm w-full md:w-auto">
+          {baseBadge && (
+            <div className="flex items-center gap-2 rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2">
+              <span className="text-[11px] font-mono uppercase text-slate-400 whitespace-nowrap">
+                Divisa base
+              </span>
+              <CurrencyBadgeFlag badge={baseBadge} />
+              <Link
+                href="/profile"
+                className="text-[10px] font-mono text-slate-400 hover:text-emerald-400 underline whitespace-nowrap ml-1"
+              >
+                Cambiar en perfil
+              </Link>
+            </div>
+          )}
           <div className="relative w-full sm:w-64 flex-1 sm:flex-initial min-w-[160px]">
             <span
               className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-wf-outline"

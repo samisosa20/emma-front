@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { GetApiHeritages200BalancesItem } from './getApiHeritages200BalancesItem';
+import type { GetApiHeritages200Consolidated } from './getApiHeritages200Consolidated';
 import type { GetApiHeritages200ContentItem } from './getApiHeritages200ContentItem';
 import type { GetApiHeritages200InvestmentsItem } from './getApiHeritages200InvestmentsItem';
 
@@ -13,4 +14,6 @@ export type GetApiHeritages200 = {
   content: GetApiHeritages200ContentItem[];
   balances: GetApiHeritages200BalancesItem[];
   investments: GetApiHeritages200InvestmentsItem[];
+  /** @nullable */
+  consolidated?: GetApiHeritages200Consolidated;
 };

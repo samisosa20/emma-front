@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { GetApiEvents200ContentItemBalancesItem } from './getApiEvents200ContentItemBalancesItem';
+import type { GetApiEvents200ContentItemConsolidated } from './getApiEvents200ContentItemConsolidated';
 
 export type GetApiEvents200ContentItem = {
   id: string;
@@ -15,4 +16,6 @@ export type GetApiEvents200ContentItem = {
   createdAt: string;
   updatedAt: string;
   balances: GetApiEvents200ContentItemBalancesItem[];
+  /** @nullable */
+  consolidated?: GetApiEvents200ContentItemConsolidated;
 };

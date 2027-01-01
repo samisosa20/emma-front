@@ -11,6 +11,7 @@ import type {
   GetApiBudgetsConsolidated200ConsolidatedItem,
   GetApiBudgetsConsolidated200IsolatedItem,
 } from "@@@/domain/models";
+import type { EditingFxBadge } from "../model/budgets.models";
 
 const MONTH_NAMES = [
   "Enero",
@@ -68,6 +69,16 @@ interface BudgetsProps {
   toggleExpand: (key: string) => void;
   search: string;
   setSearch: (val: string) => void;
+  isSyncingFx: boolean;
+  onAutoSyncFx: () => void;
+  editingFxBadge: EditingFxBadge | null;
+  manualRateInput: string;
+  setManualRateInput: (val: string) => void;
+  isFetchingFxRate: boolean;
+  onOpenFxModal: (item: EditingFxBadge) => void;
+  onCloseFxModal: () => void;
+  onFetchAutoRateForModal: () => void;
+  onSaveManualFx: () => void;
 }
 
 export default function Budgets(props: BudgetsProps) {
@@ -87,8 +98,18 @@ export default function Budgets(props: BudgetsProps) {
     toggleExpand,
     search,
     setSearch,
+    isSyncingFx,
+    onAutoSyncFx,
+    editingFxBadge,
+    manualRateInput,
+    setManualRateInput,
+    isFetchingFxRate,
+    onOpenFxModal,
+    onCloseFxModal,
+    onFetchAutoRateForModal,
+    onSaveManualFx,
   } = props;
-  const { Typography, CategoryIcon, Loading, SlideStepper } = useComponents();
+  const { Typography, CategoryIcon, Loading, SlideStepper, Modal } = useComponents();
 
   const sortedYearsAsc = useMemo(
     () => [...availableYears].sort((a, b) => a - b),
@@ -260,14 +281,27 @@ export default function Budgets(props: BudgetsProps) {
 
       {/* Missing FX warning */}
       {fxMeta?.missingFxBadges && fxMeta.missingFxBadges.length > 0 && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 flex items-start gap-2">
-          <span className="material-symbols-outlined text-base text-rose-400 shrink-0">
-            warning
-          </span>
-          <span>
-            Falta tasa de cambio hacia <strong>{baseCode}</strong> para:{" "}
-            <strong>{fxMeta.missingFxBadges.join(", ")}</strong>. Algunos montos no se incluyeron en el consolidado para evitar conversiones inexactas.
-          </span>
+        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="material-symbols-outlined text-lg text-rose-400 shrink-0 leading-none">
+              warning
+            </span>
+            <span className="leading-snug">
+              Falta tasa de cambio hacia <strong>{baseCode}</strong> para:{" "}
+              <strong>{fxMeta.missingFxBadges.join(", ")}</strong>. Algunos montos no se incluyeron en el consolidado para evitar conversiones inexactas.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onAutoSyncFx}
+            disabled={isSyncingFx}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-mono font-bold text-[11px] uppercase tracking-wider px-3.5 py-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[15px]">
+              {isSyncingFx ? "sync" : "auto_fix_high"}
+            </span>
+            {isSyncingFx ? "Configurando..." : "Configurar automáticamente"}
+          </button>
         </div>
       )}
 
@@ -522,11 +556,39 @@ export default function Budgets(props: BudgetsProps) {
                                       }}
                                     />
                                     <div className="flex items-center gap-2">
-                                      <span className="text-[10px] text-slate-400">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          if (
+                                            b.badgeId &&
+                                            b.badgeCode &&
+                                            b.badgeId !== data?.baseBadgeId
+                                          ) {
+                                            onOpenFxModal({
+                                              badgeId: b.badgeId,
+                                              badgeCode: b.badgeCode,
+                                              badgeFlag: b.badgeFlag,
+                                              badgeSymbol: b.badgeSymbol,
+                                              currentRate: b.fxRateUsed,
+                                              categoryName: item.category?.name,
+                                            });
+                                          }
+                                        }}
+                                        disabled={
+                                          !b.badgeId ||
+                                          b.badgeId === data?.baseBadgeId
+                                        }
+                                        className={`text-[10px] ${
+                                          b.badgeId &&
+                                          b.badgeId !== data?.baseBadgeId
+                                            ? "text-amber-300 hover:text-emerald-400 underline decoration-dotted cursor-pointer"
+                                            : "text-slate-400 cursor-default"
+                                        }`}
+                                      >
                                         FX: {b.fxRateUsed ?? "N/A"}
                                         {b.isEstimated ? " (est.)" : ""}
-                                      </span>
-                                      {b.budgetId && (
+                                      </button>
+                                      {b.budgetId ? (
                                         <Link
                                           href={`/budgets/${b.budgetId}/edit`}
                                           title={`Editar ${item.category?.name ?? ""} (${b.badgeCode})`}
@@ -537,6 +599,32 @@ export default function Budgets(props: BudgetsProps) {
                                             edit
                                           </span>
                                         </Link>
+                                      ) : (
+                                        b.badgeId &&
+                                        b.badgeCode &&
+                                        b.badgeId !== data?.baseBadgeId && (
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              onOpenFxModal({
+                                                badgeId: b.badgeId as string,
+                                                badgeCode: b.badgeCode as string,
+                                                badgeFlag: b.badgeFlag,
+                                                badgeSymbol: b.badgeSymbol,
+                                                currentRate: b.fxRateUsed,
+                                                categoryName:
+                                                  item.category?.name,
+                                              })
+                                            }
+                                            title={`Definir tasa FX para ${b.badgeCode} en ${item.category?.name ?? ""}`}
+                                            aria-label={`Definir tasa FX para ${b.badgeCode} en ${item.category?.name ?? ""}`}
+                                            className="p-1 rounded-md text-amber-300 hover:text-emerald-400 hover:bg-slate-800 transition-colors cursor-pointer"
+                                          >
+                                            <span className="material-symbols-outlined text-[15px]">
+                                              edit
+                                            </span>
+                                          </button>
+                                        )
                                       )}
                                     </div>
                                   </div>
@@ -621,6 +709,101 @@ export default function Budgets(props: BudgetsProps) {
           )}
         </>
       )}
+
+      {/* Manual / Auto FX Rate Modal */}
+      <Modal
+        title={`Tasa FX · ${editingFxBadge?.badgeCode ?? ""} → ${baseCode}`}
+        isOpen={Boolean(editingFxBadge)}
+        onClose={onCloseFxModal}
+      >
+        {editingFxBadge && (
+          <div className="space-y-4 p-2">
+            <div className="flex items-center justify-center gap-3 rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+              <CurrencyBadgeFlag
+                badge={{
+                  code: editingFxBadge.badgeCode,
+                  flag: editingFxBadge.badgeFlag,
+                  symbol: editingFxBadge.badgeSymbol,
+                }}
+              />
+              <span className="material-symbols-outlined text-slate-400 text-lg">
+                arrow_forward
+              </span>
+              {data?.baseBadge ? (
+                <CurrencyBadgeFlag badge={data.baseBadge} />
+              ) : (
+                <span className="font-mono font-bold text-emerald-400 text-xs">
+                  {baseCode}
+                </span>
+              )}
+            </div>
+
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Esta tasa se aplicará a los presupuestos y movimientos en{" "}
+              <strong className="text-slate-200">
+                {editingFxBadge.badgeCode}
+              </strong>{" "}
+              del periodo{" "}
+              <strong className="text-slate-200">
+                {periodMode === "monthly"
+                  ? `${MONTH_NAMES[month - 1]} ${year}`
+                  : year}
+              </strong>
+              .
+            </p>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="budget-fx-rate-input"
+                className="block text-[11px] font-mono uppercase tracking-wider text-slate-400"
+              >
+                1 {editingFxBadge.badgeCode} = ({baseCode})
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="budget-fx-rate-input"
+                  type="number"
+                  step="any"
+                  min="0"
+                  value={manualRateInput}
+                  onChange={(e) => setManualRateInput(e.target.value)}
+                  placeholder="Ej. 0.00024"
+                  className="w-full rounded-xl bg-slate-950/80 border border-slate-700 px-3 py-2 text-sm font-mono text-slate-100 outline-none focus:border-emerald-500"
+                />
+                <button
+                  type="button"
+                  onClick={onFetchAutoRateForModal}
+                  disabled={isFetchingFxRate}
+                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 disabled:opacity-60 px-3 py-2 text-[11px] font-mono font-semibold text-emerald-300 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[15px]">
+                    {isFetchingFxRate ? "sync" : "auto_fix_high"}
+                  </span>
+                  {isFetchingFxRate ? "Buscando..." : "Auto"}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={onCloseFxModal}
+                className="px-4 py-2 rounded-xl border border-slate-700 text-slate-300 text-xs font-mono font-semibold hover:bg-slate-800 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={onSaveManualFx}
+                disabled={isSyncingFx || isFetchingFxRate}
+                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 text-xs font-mono font-bold uppercase tracking-wider cursor-pointer"
+              >
+                {isSyncingFx ? "Guardando..." : "Guardar tasa"}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

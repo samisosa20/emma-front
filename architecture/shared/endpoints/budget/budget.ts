@@ -62,6 +62,11 @@ import type {
   PostApiBudgets401,
   PostApiBudgets500,
   PostApiBudgetsBody,
+  PostApiBudgetsSyncFx200,
+  PostApiBudgetsSyncFx400,
+  PostApiBudgetsSyncFx401,
+  PostApiBudgetsSyncFx500,
+  PostApiBudgetsSyncFxBody,
   PutApiBudgetsId200,
   PutApiBudgetsId400,
   PutApiBudgetsId401,
@@ -672,7 +677,78 @@ export function useGetApiBudgetsFxRateSuspense<TData = Awaited<ReturnType<typeof
 
 
 
-export const getGetApiBudgetsIdUrl = (id: string,) => {
+export const getPostApiBudgetsSyncFxUrl = () => {
+
+
+
+
+  return `/api/budgets/sync-fx`
+}
+
+/**
+ * Sincronizar o definir manualmente las tasas FX de presupuestos y movimientos de un periodo hacia la divisa base del usuario
+ */
+export const postApiBudgetsSyncFx = async (postApiBudgetsSyncFxBody: PostApiBudgetsSyncFxBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiBudgetsSyncFx200> => {
+
+  return apiClient<PostApiBudgetsSyncFx200>(getPostApiBudgetsSyncFxUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(postApiBudgetsSyncFxBody)
+  }
+);}
+
+
+
+
+
+export const getPostApiBudgetsSyncFxMutationKey = () => ['postApiBudgetsSyncFx'] as const;
+
+export const getPostApiBudgetsSyncFxMutationOptions = <TError = ErrorType<PostApiBudgetsSyncFx400 | PostApiBudgetsSyncFx401 | PostApiBudgetsSyncFx500>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiBudgetsSyncFx>>, TError,PostApiBudgetsSyncFxMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof postApiBudgetsSyncFx>>, TError,PostApiBudgetsSyncFxMutationVariables, TContext> => {
+
+const mutationKey = getPostApiBudgetsSyncFxMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiBudgetsSyncFx>>, PostApiBudgetsSyncFxMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  postApiBudgetsSyncFx(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostApiBudgetsSyncFxMutationResult = NonNullable<Awaited<ReturnType<typeof postApiBudgetsSyncFx>>>
+    export type PostApiBudgetsSyncFxMutationBody = BodyType<PostApiBudgetsSyncFxBody>
+    export type PostApiBudgetsSyncFxMutationError = ErrorType<PostApiBudgetsSyncFx400 | PostApiBudgetsSyncFx401 | PostApiBudgetsSyncFx500>
+    export type PostApiBudgetsSyncFxMutationVariables = {data: BodyType<PostApiBudgetsSyncFxBody>}
+
+    /** Sincronizar o definir manualmente las tasas FX de presupuestos y movimientos de un periodo hacia la divisa base del usuario */
+export const usePostApiBudgetsSyncFx = <TError = ErrorType<PostApiBudgetsSyncFx400 | PostApiBudgetsSyncFx401 | PostApiBudgetsSyncFx500>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiBudgetsSyncFx>>, TError,PostApiBudgetsSyncFxMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postApiBudgetsSyncFx>>,
+        TError,
+        PostApiBudgetsSyncFxMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPostApiBudgetsSyncFxMutationOptions(options), queryClient);
+    }
+    export const getGetApiBudgetsIdUrl = (id: string,) => {
 
 
 
