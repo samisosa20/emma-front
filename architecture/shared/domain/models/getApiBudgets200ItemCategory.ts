@@ -9,4 +9,6 @@
 export type GetApiBudgets200ItemCategory = {
   id?: string;
   name?: string;
+  color?: string;
+  icon?: string;
 };

@@ -5,10 +5,13 @@
  * Documentation in swagger API to EMMA
  * OpenAPI spec version: 1.0.0
  */
-import type { GetApiMovementsId200TransferOutAccount } from './getApiMovementsId200TransferOutAccount';
 
 export type GetApiMovementsId200TransferOut = {
   id?: string;
-  account?: GetApiMovementsId200TransferOutAccount;
+  account?: {
+  id?: string;
+  name?: string;
+  badgeId?: string;
+};
   amount?: number;
 };

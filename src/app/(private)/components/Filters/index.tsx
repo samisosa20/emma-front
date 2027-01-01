@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, ReactNode } from "react";
+import { useState, useSyncExternalStore, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { MdFilterList, MdClose } from "react-icons/md";
 
@@ -15,12 +15,12 @@ interface FiltersProps {
 export default function Filters(props: FiltersProps) {
   const { children, label, buttonClassName } = props;
   const [isOpen, setIsOpen] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const { Typography } = useComponents();
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   return (
     <div>

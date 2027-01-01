@@ -75,6 +75,26 @@ import type { ErrorType , BodyType } from '../../../lib/api-client/api-client';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -90,35 +110,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
-
-export type getApiInvestmentsResponse200 = {
-  data: GetApiInvestments200
-  status: 200
-}
-
-export type getApiInvestmentsResponse400 = {
-  data: GetApiInvestments400
-  status: 400
-}
-
-export type getApiInvestmentsResponse401 = {
-  data: GetApiInvestments401
-  status: 401
-}
-
-export type getApiInvestmentsResponse500 = {
-  data: GetApiInvestments500
-  status: 500
-}
-
-export type getApiInvestmentsResponseSuccess = (getApiInvestmentsResponse200) & {
-  headers: Headers;
-};
-export type getApiInvestmentsResponseError = (getApiInvestmentsResponse400 | getApiInvestmentsResponse401 | getApiInvestmentsResponse500) & {
-  headers: Headers;
-};
-
-export type getApiInvestmentsResponse = (getApiInvestmentsResponseSuccess | getApiInvestmentsResponseError)
 
 export const getGetApiInvestmentsUrl = (params?: GetApiInvestmentsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -138,9 +129,9 @@ export const getGetApiInvestmentsUrl = (params?: GetApiInvestmentsParams,) => {
 /**
  * Listar todas las inversiones con paginación
  */
-export const getApiInvestments = async (params?: GetApiInvestmentsParams, options?: Parameters<typeof apiClient>[1]): Promise<getApiInvestmentsResponse> => {
+export const getApiInvestments = async (params?: GetApiInvestmentsParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiInvestments200> => {
 
-  return apiClient<getApiInvestmentsResponse>(getGetApiInvestmentsUrl(params),
+  return apiClient<GetApiInvestments200>(getGetApiInvestmentsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -154,9 +145,10 @@ export const getApiInvestments = async (params?: GetApiInvestmentsParams, option
 
 
 export const getGetApiInvestmentsQueryKey = (params?: GetApiInvestmentsParams,) => {
-    return [
+    const queryKey = [
     `/api/investments/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiInvestments>>, ErrorType<GetApiInvestments400 | GetApiInvestments401 | GetApiInvestments500>>;
     }
 
 
@@ -175,7 +167,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiInvestments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiInvestments>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestments>>, TError> }
 }
 
 export type GetApiInvestmentsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiInvestments>>>
@@ -192,7 +184,7 @@ export function useGetApiInvestments<TData = Awaited<ReturnType<typeof getApiInv
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestments>>, TError> }
 /** Listar todas las inversiones con paginación */
 export function useGetApiInvestments<TData = Awaited<ReturnType<typeof getApiInvestments>>, TError = ErrorType<GetApiInvestments400 | GetApiInvestments401 | GetApiInvestments500>>(
  params?: GetApiInvestmentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiInvestments>>, TError, TData>> & Pick<
@@ -203,21 +195,21 @@ export function useGetApiInvestments<TData = Awaited<ReturnType<typeof getApiInv
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestments>>, TError> }
 /** Listar todas las inversiones con paginación */
 export function useGetApiInvestments<TData = Awaited<ReturnType<typeof getApiInvestments>>, TError = ErrorType<GetApiInvestments400 | GetApiInvestments401 | GetApiInvestments500>>(
  params?: GetApiInvestmentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiInvestments>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestments>>, TError> }
 /** Listar todas las inversiones con paginación */
 export function useGetApiInvestments<TData = Awaited<ReturnType<typeof getApiInvestments>>, TError = ErrorType<GetApiInvestments400 | GetApiInvestments401 | GetApiInvestments500>>(
  params?: GetApiInvestmentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiInvestments>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestments>>, TError> } {
 
   const queryOptions = getGetApiInvestmentsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestments>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -242,7 +234,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiInvestments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiInvestments>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestments>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiInvestmentsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiInvestments>>>
@@ -253,26 +245,26 @@ export type GetApiInvestmentsSuspenseQueryError = ErrorType<GetApiInvestments400
 export function useGetApiInvestmentsSuspense<TData = Awaited<ReturnType<typeof getApiInvestments>>, TError = ErrorType<GetApiInvestments400 | GetApiInvestments401 | GetApiInvestments500>>(
  params: undefined |  GetApiInvestmentsParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiInvestments>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestments>>, TError> }
 /** Listar todas las inversiones con paginación */
 export function useGetApiInvestmentsSuspense<TData = Awaited<ReturnType<typeof getApiInvestments>>, TError = ErrorType<GetApiInvestments400 | GetApiInvestments401 | GetApiInvestments500>>(
  params?: GetApiInvestmentsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiInvestments>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestments>>, TError> }
 /** Listar todas las inversiones con paginación */
 export function useGetApiInvestmentsSuspense<TData = Awaited<ReturnType<typeof getApiInvestments>>, TError = ErrorType<GetApiInvestments400 | GetApiInvestments401 | GetApiInvestments500>>(
  params?: GetApiInvestmentsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiInvestments>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestments>>, TError> }
 /** Listar todas las inversiones con paginación */
 export function useGetApiInvestmentsSuspense<TData = Awaited<ReturnType<typeof getApiInvestments>>, TError = ErrorType<GetApiInvestments400 | GetApiInvestments401 | GetApiInvestments500>>(
  params?: GetApiInvestmentsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiInvestments>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestments>>, TError> } {
 
   const queryOptions = getGetApiInvestmentsSuspenseQueryOptions(params,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestments>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -281,35 +273,6 @@ export function useGetApiInvestmentsSuspense<TData = Awaited<ReturnType<typeof g
 
 
 
-
-export type postApiInvestmentsResponse200 = {
-  data: PostApiInvestments200
-  status: 200
-}
-
-export type postApiInvestmentsResponse400 = {
-  data: PostApiInvestments400
-  status: 400
-}
-
-export type postApiInvestmentsResponse401 = {
-  data: PostApiInvestments401
-  status: 401
-}
-
-export type postApiInvestmentsResponse500 = {
-  data: PostApiInvestments500
-  status: 500
-}
-
-export type postApiInvestmentsResponseSuccess = (postApiInvestmentsResponse200) & {
-  headers: Headers;
-};
-export type postApiInvestmentsResponseError = (postApiInvestmentsResponse400 | postApiInvestmentsResponse401 | postApiInvestmentsResponse500) & {
-  headers: Headers;
-};
-
-export type postApiInvestmentsResponse = (postApiInvestmentsResponseSuccess | postApiInvestmentsResponseError)
 
 export const getPostApiInvestmentsUrl = () => {
 
@@ -322,27 +285,13 @@ export const getPostApiInvestmentsUrl = () => {
 /**
  * Crear una nueva inversión
  */
-export const postApiInvestments = async (postApiInvestmentsBody: PostApiInvestmentsBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiInvestmentsResponse> => {
+export const postApiInvestments = async (postApiInvestmentsBody: PostApiInvestmentsBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiInvestments200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiInvestmentsResponse>(getPostApiInvestmentsUrl(),
+  return apiClient<PostApiInvestments200>(getPostApiInvestmentsUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiInvestmentsBody)
   }
 );}
@@ -396,36 +345,7 @@ export const usePostApiInvestments = <TError = ErrorType<PostApiInvestments400 |
       > => {
       return useMutation(getPostApiInvestmentsMutationOptions(options), queryClient);
     }
-    export type getApiInvestmentsIdResponse200 = {
-  data: GetApiInvestmentsId200
-  status: 200
-}
-
-export type getApiInvestmentsIdResponse400 = {
-  data: GetApiInvestmentsId400
-  status: 400
-}
-
-export type getApiInvestmentsIdResponse401 = {
-  data: GetApiInvestmentsId401
-  status: 401
-}
-
-export type getApiInvestmentsIdResponse500 = {
-  data: GetApiInvestmentsId500
-  status: 500
-}
-
-export type getApiInvestmentsIdResponseSuccess = (getApiInvestmentsIdResponse200) & {
-  headers: Headers;
-};
-export type getApiInvestmentsIdResponseError = (getApiInvestmentsIdResponse400 | getApiInvestmentsIdResponse401 | getApiInvestmentsIdResponse500) & {
-  headers: Headers;
-};
-
-export type getApiInvestmentsIdResponse = (getApiInvestmentsIdResponseSuccess | getApiInvestmentsIdResponseError)
-
-export const getGetApiInvestmentsIdUrl = (id: string,) => {
+    export const getGetApiInvestmentsIdUrl = (id: string,) => {
 
 
 
@@ -435,10 +355,11 @@ export const getGetApiInvestmentsIdUrl = (id: string,) => {
 
 /**
  * Obtener detalles de una inversión por ID
+ * @param id ID de la Inversión
  */
-export const getApiInvestmentsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<getApiInvestmentsIdResponse> => {
+export const getApiInvestmentsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<GetApiInvestmentsId200> => {
 
-  return apiClient<getApiInvestmentsIdResponse>(getGetApiInvestmentsIdUrl(id),
+  return apiClient<GetApiInvestmentsId200>(getGetApiInvestmentsIdUrl(id),
   {
     ...options,
     method: 'GET'
@@ -452,9 +373,10 @@ export const getApiInvestmentsId = async (id: string, options?: Parameters<typeo
 
 
 export const getGetApiInvestmentsIdQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/investments/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiInvestmentsId>>, ErrorType<GetApiInvestmentsId400 | GetApiInvestmentsId401 | GetApiInvestmentsId500>>;
     }
 
 
@@ -473,14 +395,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiInvestmentsId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiInvestmentsId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestmentsId>>, TError> }
 }
 
 export type GetApiInvestmentsIdQueryResult = NonNullable<Awaited<ReturnType<typeof getApiInvestmentsId>>>
 export type GetApiInvestmentsIdQueryError = ErrorType<GetApiInvestmentsId400 | GetApiInvestmentsId401 | GetApiInvestmentsId500>
 
 
-/** Obtener detalles de una inversión por ID */
+/**
+ * Obtener detalles de una inversión por ID
+ * @param id ID de la Inversión
+ */
 export function useGetApiInvestmentsId<TData = Awaited<ReturnType<typeof getApiInvestmentsId>>, TError = ErrorType<GetApiInvestmentsId400 | GetApiInvestmentsId401 | GetApiInvestmentsId500>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiInvestmentsId>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -490,8 +415,11 @@ export function useGetApiInvestmentsId<TData = Awaited<ReturnType<typeof getApiI
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de una inversión por ID */
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestmentsId>>, TError> }
+/**
+ * Obtener detalles de una inversión por ID
+ * @param id ID de la Inversión
+ */
 export function useGetApiInvestmentsId<TData = Awaited<ReturnType<typeof getApiInvestmentsId>>, TError = ErrorType<GetApiInvestmentsId400 | GetApiInvestmentsId401 | GetApiInvestmentsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiInvestmentsId>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -501,21 +429,27 @@ export function useGetApiInvestmentsId<TData = Awaited<ReturnType<typeof getApiI
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de una inversión por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestmentsId>>, TError> }
+/**
+ * Obtener detalles de una inversión por ID
+ * @param id ID de la Inversión
+ */
 export function useGetApiInvestmentsId<TData = Awaited<ReturnType<typeof getApiInvestmentsId>>, TError = ErrorType<GetApiInvestmentsId400 | GetApiInvestmentsId401 | GetApiInvestmentsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiInvestmentsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de una inversión por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestmentsId>>, TError> }
+/**
+ * Obtener detalles de una inversión por ID
+ * @param id ID de la Inversión
+ */
 export function useGetApiInvestmentsId<TData = Awaited<ReturnType<typeof getApiInvestmentsId>>, TError = ErrorType<GetApiInvestmentsId400 | GetApiInvestmentsId401 | GetApiInvestmentsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiInvestmentsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestmentsId>>, TError> } {
 
   const queryOptions = getGetApiInvestmentsIdQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestmentsId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -540,37 +474,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiInvestmentsId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiInvestmentsId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestmentsId>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiInvestmentsIdSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiInvestmentsId>>>
 export type GetApiInvestmentsIdSuspenseQueryError = ErrorType<GetApiInvestmentsId400 | GetApiInvestmentsId401 | GetApiInvestmentsId500>
 
 
-/** Obtener detalles de una inversión por ID */
+/**
+ * Obtener detalles de una inversión por ID
+ * @param id ID de la Inversión
+ */
 export function useGetApiInvestmentsIdSuspense<TData = Awaited<ReturnType<typeof getApiInvestmentsId>>, TError = ErrorType<GetApiInvestmentsId400 | GetApiInvestmentsId401 | GetApiInvestmentsId500>>(
  id: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiInvestmentsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de una inversión por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestmentsId>>, TError> }
+/**
+ * Obtener detalles de una inversión por ID
+ * @param id ID de la Inversión
+ */
 export function useGetApiInvestmentsIdSuspense<TData = Awaited<ReturnType<typeof getApiInvestmentsId>>, TError = ErrorType<GetApiInvestmentsId400 | GetApiInvestmentsId401 | GetApiInvestmentsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiInvestmentsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de una inversión por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestmentsId>>, TError> }
+/**
+ * Obtener detalles de una inversión por ID
+ * @param id ID de la Inversión
+ */
 export function useGetApiInvestmentsIdSuspense<TData = Awaited<ReturnType<typeof getApiInvestmentsId>>, TError = ErrorType<GetApiInvestmentsId400 | GetApiInvestmentsId401 | GetApiInvestmentsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiInvestmentsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de una inversión por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestmentsId>>, TError> }
+/**
+ * Obtener detalles de una inversión por ID
+ * @param id ID de la Inversión
+ */
 export function useGetApiInvestmentsIdSuspense<TData = Awaited<ReturnType<typeof getApiInvestmentsId>>, TError = ErrorType<GetApiInvestmentsId400 | GetApiInvestmentsId401 | GetApiInvestmentsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiInvestmentsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestmentsId>>, TError> } {
 
   const queryOptions = getGetApiInvestmentsIdSuspenseQueryOptions(id,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiInvestmentsId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -579,35 +525,6 @@ export function useGetApiInvestmentsIdSuspense<TData = Awaited<ReturnType<typeof
 
 
 
-
-export type putApiInvestmentsIdResponse200 = {
-  data: PutApiInvestmentsId200
-  status: 200
-}
-
-export type putApiInvestmentsIdResponse400 = {
-  data: PutApiInvestmentsId400
-  status: 400
-}
-
-export type putApiInvestmentsIdResponse401 = {
-  data: PutApiInvestmentsId401
-  status: 401
-}
-
-export type putApiInvestmentsIdResponse500 = {
-  data: PutApiInvestmentsId500
-  status: 500
-}
-
-export type putApiInvestmentsIdResponseSuccess = (putApiInvestmentsIdResponse200) & {
-  headers: Headers;
-};
-export type putApiInvestmentsIdResponseError = (putApiInvestmentsIdResponse400 | putApiInvestmentsIdResponse401 | putApiInvestmentsIdResponse500) & {
-  headers: Headers;
-};
-
-export type putApiInvestmentsIdResponse = (putApiInvestmentsIdResponseSuccess | putApiInvestmentsIdResponseError)
 
 export const getPutApiInvestmentsIdUrl = (id: string,) => {
 
@@ -619,29 +536,16 @@ export const getPutApiInvestmentsIdUrl = (id: string,) => {
 
 /**
  * Actualizar una inversión existente por ID
+ * @param id ID de la Inversión
  */
 export const putApiInvestmentsId = async (id: string,
-    putApiInvestmentsIdBody: PutApiInvestmentsIdBody, options?: Parameters<typeof apiClient>[1]): Promise<putApiInvestmentsIdResponse> => {
+    putApiInvestmentsIdBody: PutApiInvestmentsIdBody, options?: Parameters<typeof apiClient>[1]): Promise<PutApiInvestmentsId200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<putApiInvestmentsIdResponse>(getPutApiInvestmentsIdUrl(id),
+  return apiClient<PutApiInvestmentsId200>(getPutApiInvestmentsIdUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(putApiInvestmentsIdBody)
   }
 );}
@@ -682,7 +586,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutApiInvestmentsIdMutationResult = NonNullable<Awaited<ReturnType<typeof putApiInvestmentsId>>>
     export type PutApiInvestmentsIdMutationBody = BodyType<PutApiInvestmentsIdBody>
     export type PutApiInvestmentsIdMutationError = ErrorType<PutApiInvestmentsId400 | PutApiInvestmentsId401 | PutApiInvestmentsId500>
-    export type PutApiInvestmentsIdMutationVariables = {id: string;data: BodyType<PutApiInvestmentsIdBody>}
+    export type PutApiInvestmentsIdMutationVariables = {
+/** ID de la Inversión */
+id: string;data: BodyType<PutApiInvestmentsIdBody>}
 
     /** Actualizar una inversión existente por ID */
 export const usePutApiInvestmentsId = <TError = ErrorType<PutApiInvestmentsId400 | PutApiInvestmentsId401 | PutApiInvestmentsId500>,
@@ -695,36 +601,7 @@ export const usePutApiInvestmentsId = <TError = ErrorType<PutApiInvestmentsId400
       > => {
       return useMutation(getPutApiInvestmentsIdMutationOptions(options), queryClient);
     }
-    export type deleteApiInvestmentsIdResponse200 = {
-  data: DeleteApiInvestmentsId200
-  status: 200
-}
-
-export type deleteApiInvestmentsIdResponse400 = {
-  data: DeleteApiInvestmentsId400
-  status: 400
-}
-
-export type deleteApiInvestmentsIdResponse401 = {
-  data: DeleteApiInvestmentsId401
-  status: 401
-}
-
-export type deleteApiInvestmentsIdResponse500 = {
-  data: DeleteApiInvestmentsId500
-  status: 500
-}
-
-export type deleteApiInvestmentsIdResponseSuccess = (deleteApiInvestmentsIdResponse200) & {
-  headers: Headers;
-};
-export type deleteApiInvestmentsIdResponseError = (deleteApiInvestmentsIdResponse400 | deleteApiInvestmentsIdResponse401 | deleteApiInvestmentsIdResponse500) & {
-  headers: Headers;
-};
-
-export type deleteApiInvestmentsIdResponse = (deleteApiInvestmentsIdResponseSuccess | deleteApiInvestmentsIdResponseError)
-
-export const getDeleteApiInvestmentsIdUrl = (id: string,) => {
+    export const getDeleteApiInvestmentsIdUrl = (id: string,) => {
 
 
 
@@ -734,10 +611,11 @@ export const getDeleteApiInvestmentsIdUrl = (id: string,) => {
 
 /**
  * Eliminar una inversión por ID
+ * @param id ID de la Inversión
  */
-export const deleteApiInvestmentsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<deleteApiInvestmentsIdResponse> => {
+export const deleteApiInvestmentsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<DeleteApiInvestmentsId200> => {
 
-  return apiClient<deleteApiInvestmentsIdResponse>(getDeleteApiInvestmentsIdUrl(id),
+  return apiClient<DeleteApiInvestmentsId200>(getDeleteApiInvestmentsIdUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -782,7 +660,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteApiInvestmentsIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiInvestmentsId>>>
 
     export type DeleteApiInvestmentsIdMutationError = ErrorType<DeleteApiInvestmentsId400 | DeleteApiInvestmentsId401 | DeleteApiInvestmentsId500>
-    export type DeleteApiInvestmentsIdMutationVariables = {id: string}
+    export type DeleteApiInvestmentsIdMutationVariables = {
+/** ID de la Inversión */
+id: string}
 
     /** Eliminar una inversión por ID */
 export const useDeleteApiInvestmentsId = <TError = ErrorType<DeleteApiInvestmentsId400 | DeleteApiInvestmentsId401 | DeleteApiInvestmentsId500>,
@@ -795,36 +675,7 @@ export const useDeleteApiInvestmentsId = <TError = ErrorType<DeleteApiInvestment
       > => {
       return useMutation(getDeleteApiInvestmentsIdMutationOptions(options), queryClient);
     }
-    export type postApiInvestmentsIdAppreciationResponse200 = {
-  data: PostApiInvestmentsIdAppreciation200
-  status: 200
-}
-
-export type postApiInvestmentsIdAppreciationResponse400 = {
-  data: PostApiInvestmentsIdAppreciation400
-  status: 400
-}
-
-export type postApiInvestmentsIdAppreciationResponse401 = {
-  data: PostApiInvestmentsIdAppreciation401
-  status: 401
-}
-
-export type postApiInvestmentsIdAppreciationResponse500 = {
-  data: PostApiInvestmentsIdAppreciation500
-  status: 500
-}
-
-export type postApiInvestmentsIdAppreciationResponseSuccess = (postApiInvestmentsIdAppreciationResponse200) & {
-  headers: Headers;
-};
-export type postApiInvestmentsIdAppreciationResponseError = (postApiInvestmentsIdAppreciationResponse400 | postApiInvestmentsIdAppreciationResponse401 | postApiInvestmentsIdAppreciationResponse500) & {
-  headers: Headers;
-};
-
-export type postApiInvestmentsIdAppreciationResponse = (postApiInvestmentsIdAppreciationResponseSuccess | postApiInvestmentsIdAppreciationResponseError)
-
-export const getPostApiInvestmentsIdAppreciationUrl = (id: string,) => {
+    export const getPostApiInvestmentsIdAppreciationUrl = (id: string,) => {
 
 
 
@@ -836,27 +687,13 @@ export const getPostApiInvestmentsIdAppreciationUrl = (id: string,) => {
  * Crear una nueva apreciación
  */
 export const postApiInvestmentsIdAppreciation = async (id: string,
-    postApiInvestmentsIdAppreciationBody: PostApiInvestmentsIdAppreciationBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiInvestmentsIdAppreciationResponse> => {
+    postApiInvestmentsIdAppreciationBody: PostApiInvestmentsIdAppreciationBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiInvestmentsIdAppreciation200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiInvestmentsIdAppreciationResponse>(getPostApiInvestmentsIdAppreciationUrl(id),
+  return apiClient<PostApiInvestmentsIdAppreciation200>(getPostApiInvestmentsIdAppreciationUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiInvestmentsIdAppreciationBody)
   }
 );}
@@ -910,36 +747,7 @@ export const usePostApiInvestmentsIdAppreciation = <TError = ErrorType<PostApiIn
       > => {
       return useMutation(getPostApiInvestmentsIdAppreciationMutationOptions(options), queryClient);
     }
-    export type putApiInvestmentsIdAppreciationAppreciationIdResponse200 = {
-  data: PutApiInvestmentsIdAppreciationAppreciationId200
-  status: 200
-}
-
-export type putApiInvestmentsIdAppreciationAppreciationIdResponse400 = {
-  data: PutApiInvestmentsIdAppreciationAppreciationId400
-  status: 400
-}
-
-export type putApiInvestmentsIdAppreciationAppreciationIdResponse401 = {
-  data: PutApiInvestmentsIdAppreciationAppreciationId401
-  status: 401
-}
-
-export type putApiInvestmentsIdAppreciationAppreciationIdResponse500 = {
-  data: PutApiInvestmentsIdAppreciationAppreciationId500
-  status: 500
-}
-
-export type putApiInvestmentsIdAppreciationAppreciationIdResponseSuccess = (putApiInvestmentsIdAppreciationAppreciationIdResponse200) & {
-  headers: Headers;
-};
-export type putApiInvestmentsIdAppreciationAppreciationIdResponseError = (putApiInvestmentsIdAppreciationAppreciationIdResponse400 | putApiInvestmentsIdAppreciationAppreciationIdResponse401 | putApiInvestmentsIdAppreciationAppreciationIdResponse500) & {
-  headers: Headers;
-};
-
-export type putApiInvestmentsIdAppreciationAppreciationIdResponse = (putApiInvestmentsIdAppreciationAppreciationIdResponseSuccess | putApiInvestmentsIdAppreciationAppreciationIdResponseError)
-
-export const getPutApiInvestmentsIdAppreciationAppreciationIdUrl = (id: string,
+    export const getPutApiInvestmentsIdAppreciationAppreciationIdUrl = (id: string,
     appreciationId: string,) => {
 
 
@@ -950,30 +758,18 @@ export const getPutApiInvestmentsIdAppreciationAppreciationIdUrl = (id: string,
 
 /**
  * Actualizar una apreciación existente por ID
+ * @param id ID de la Inversión
+ * @param appreciationId ID de la apreciación
  */
 export const putApiInvestmentsIdAppreciationAppreciationId = async (id: string,
     appreciationId: string,
-    putApiInvestmentsIdAppreciationAppreciationIdBody: PutApiInvestmentsIdAppreciationAppreciationIdBody, options?: Parameters<typeof apiClient>[1]): Promise<putApiInvestmentsIdAppreciationAppreciationIdResponse> => {
+    putApiInvestmentsIdAppreciationAppreciationIdBody: PutApiInvestmentsIdAppreciationAppreciationIdBody, options?: Parameters<typeof apiClient>[1]): Promise<PutApiInvestmentsIdAppreciationAppreciationId200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<putApiInvestmentsIdAppreciationAppreciationIdResponse>(getPutApiInvestmentsIdAppreciationAppreciationIdUrl(id,appreciationId),
+  return apiClient<PutApiInvestmentsIdAppreciationAppreciationId200>(getPutApiInvestmentsIdAppreciationAppreciationIdUrl(id,appreciationId),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(putApiInvestmentsIdAppreciationAppreciationIdBody)
   }
 );}
@@ -1014,7 +810,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutApiInvestmentsIdAppreciationAppreciationIdMutationResult = NonNullable<Awaited<ReturnType<typeof putApiInvestmentsIdAppreciationAppreciationId>>>
     export type PutApiInvestmentsIdAppreciationAppreciationIdMutationBody = BodyType<PutApiInvestmentsIdAppreciationAppreciationIdBody>
     export type PutApiInvestmentsIdAppreciationAppreciationIdMutationError = ErrorType<PutApiInvestmentsIdAppreciationAppreciationId400 | PutApiInvestmentsIdAppreciationAppreciationId401 | PutApiInvestmentsIdAppreciationAppreciationId500>
-    export type PutApiInvestmentsIdAppreciationAppreciationIdMutationVariables = {id: string;appreciationId: string;data: BodyType<PutApiInvestmentsIdAppreciationAppreciationIdBody>}
+    export type PutApiInvestmentsIdAppreciationAppreciationIdMutationVariables = {
+/** ID de la Inversión */
+id: string;
+/** ID de la apreciación */
+appreciationId: string;data: BodyType<PutApiInvestmentsIdAppreciationAppreciationIdBody>}
 
     /** Actualizar una apreciación existente por ID */
 export const usePutApiInvestmentsIdAppreciationAppreciationId = <TError = ErrorType<PutApiInvestmentsIdAppreciationAppreciationId400 | PutApiInvestmentsIdAppreciationAppreciationId401 | PutApiInvestmentsIdAppreciationAppreciationId500>,
@@ -1027,36 +827,7 @@ export const usePutApiInvestmentsIdAppreciationAppreciationId = <TError = ErrorT
       > => {
       return useMutation(getPutApiInvestmentsIdAppreciationAppreciationIdMutationOptions(options), queryClient);
     }
-    export type deleteApiInvestmentsIdAppreciationAppreciationIdResponse200 = {
-  data: DeleteApiInvestmentsIdAppreciationAppreciationId200
-  status: 200
-}
-
-export type deleteApiInvestmentsIdAppreciationAppreciationIdResponse400 = {
-  data: DeleteApiInvestmentsIdAppreciationAppreciationId400
-  status: 400
-}
-
-export type deleteApiInvestmentsIdAppreciationAppreciationIdResponse401 = {
-  data: DeleteApiInvestmentsIdAppreciationAppreciationId401
-  status: 401
-}
-
-export type deleteApiInvestmentsIdAppreciationAppreciationIdResponse500 = {
-  data: DeleteApiInvestmentsIdAppreciationAppreciationId500
-  status: 500
-}
-
-export type deleteApiInvestmentsIdAppreciationAppreciationIdResponseSuccess = (deleteApiInvestmentsIdAppreciationAppreciationIdResponse200) & {
-  headers: Headers;
-};
-export type deleteApiInvestmentsIdAppreciationAppreciationIdResponseError = (deleteApiInvestmentsIdAppreciationAppreciationIdResponse400 | deleteApiInvestmentsIdAppreciationAppreciationIdResponse401 | deleteApiInvestmentsIdAppreciationAppreciationIdResponse500) & {
-  headers: Headers;
-};
-
-export type deleteApiInvestmentsIdAppreciationAppreciationIdResponse = (deleteApiInvestmentsIdAppreciationAppreciationIdResponseSuccess | deleteApiInvestmentsIdAppreciationAppreciationIdResponseError)
-
-export const getDeleteApiInvestmentsIdAppreciationAppreciationIdUrl = (id: string,
+    export const getDeleteApiInvestmentsIdAppreciationAppreciationIdUrl = (id: string,
     appreciationId: string,) => {
 
 
@@ -1067,11 +838,13 @@ export const getDeleteApiInvestmentsIdAppreciationAppreciationIdUrl = (id: strin
 
 /**
  * Eliminar una apreciación existente por ID
+ * @param id ID de la Inversión
+ * @param appreciationId ID de la apreciación
  */
 export const deleteApiInvestmentsIdAppreciationAppreciationId = async (id: string,
-    appreciationId: string, options?: Parameters<typeof apiClient>[1]): Promise<deleteApiInvestmentsIdAppreciationAppreciationIdResponse> => {
+    appreciationId: string, options?: Parameters<typeof apiClient>[1]): Promise<DeleteApiInvestmentsIdAppreciationAppreciationId200> => {
 
-  return apiClient<deleteApiInvestmentsIdAppreciationAppreciationIdResponse>(getDeleteApiInvestmentsIdAppreciationAppreciationIdUrl(id,appreciationId),
+  return apiClient<DeleteApiInvestmentsIdAppreciationAppreciationId200>(getDeleteApiInvestmentsIdAppreciationAppreciationIdUrl(id,appreciationId),
   {
     ...options,
     method: 'DELETE'
@@ -1116,7 +889,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteApiInvestmentsIdAppreciationAppreciationIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiInvestmentsIdAppreciationAppreciationId>>>
 
     export type DeleteApiInvestmentsIdAppreciationAppreciationIdMutationError = ErrorType<DeleteApiInvestmentsIdAppreciationAppreciationId400 | DeleteApiInvestmentsIdAppreciationAppreciationId401 | DeleteApiInvestmentsIdAppreciationAppreciationId500>
-    export type DeleteApiInvestmentsIdAppreciationAppreciationIdMutationVariables = {id: string;appreciationId: string}
+    export type DeleteApiInvestmentsIdAppreciationAppreciationIdMutationVariables = {
+/** ID de la Inversión */
+id: string;
+/** ID de la apreciación */
+appreciationId: string}
 
     /** Eliminar una apreciación existente por ID */
 export const useDeleteApiInvestmentsIdAppreciationAppreciationId = <TError = ErrorType<DeleteApiInvestmentsIdAppreciationAppreciationId400 | DeleteApiInvestmentsIdAppreciationAppreciationId401 | DeleteApiInvestmentsIdAppreciationAppreciationId500>,

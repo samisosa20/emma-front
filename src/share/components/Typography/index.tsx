@@ -7,7 +7,7 @@ import { TypographyProps } from "./Typography.interface";
 import { useTheme } from "./Typography.styles";
 
 const Typography = memo((props: TypographyProps) => {
-  const { id, children, onClick, className = "", variant = "p" } = props;
+  const { id, children, onClick, className = "", variant = "p", role, "aria-level": ariaLevel } = props;
 
   const { typography } = useTheme();
 
@@ -24,7 +24,7 @@ const Typography = memo((props: TypographyProps) => {
     : typography[variant];
 
   return (
-    <Element id={id} onClick={onClick} className={finalClassName}>
+    <Element id={id} onClick={onClick} className={finalClassName} role={role} aria-level={ariaLevel}>
       {children}
     </Element>
   );

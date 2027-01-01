@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,8 +16,31 @@ import type {
 } from "@/share/validation";
 import { customConfigHeader } from "@/share/helpers";
 
+const EMPTY_TOOL_CURRENCIES: never[] = [];
+let cachedToolCurrenciesRaw: string | null = null;
+let cachedToolCurrenciesParsed: any[] = EMPTY_TOOL_CURRENCIES;
+
+const getClientToolCurrencies = () => {
+  try {
+    const raw = localStorage.getItem("fiona-user");
+    if (raw !== cachedToolCurrenciesRaw) {
+      cachedToolCurrenciesRaw = raw;
+      cachedToolCurrenciesParsed = raw
+        ? JSON.parse(raw).currencies || EMPTY_TOOL_CURRENCIES
+        : EMPTY_TOOL_CURRENCIES;
+    }
+    return cachedToolCurrenciesParsed;
+  } catch {
+    return EMPTY_TOOL_CURRENCIES;
+  }
+};
+
 export default function useToolsViewModel() {
-  const [currencyOptions, setCurrencyOptions] = useState([]);
+  const currencyOptions = useSyncExternalStore(
+    () => () => {},
+    getClientToolCurrencies,
+    () => EMPTY_TOOL_CURRENCIES,
+  );
   const [displayText, setDisplayText] = useState({ id: 0, message: "" });
   const [resultCanIDo, setResultCanIDo] = useState("");
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -92,14 +115,6 @@ export default function useToolsViewModel() {
     setCurrentIndex(0);
     setIsOpen(false);
   };
-
-  useEffect(() => {
-    const user = localStorage.getItem("fiona-user");
-    if (user) {
-      const userjson = JSON.parse(user);
-      setCurrencyOptions(userjson.currencies);
-    }
-  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {

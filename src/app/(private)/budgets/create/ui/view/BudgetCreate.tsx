@@ -62,7 +62,7 @@ export default function BudgetCreate(props: any) {
           <Controller
             name={"categoryId"}
             control={control}
-            render={({ field: { onChange, onBlur, value }, fieldState }) => (
+            render={({ field: { onChange, value }, fieldState }) => (
               <FormControl fieldState={fieldState} withLabel={true}>
                 <AutoComplete
                   label="Categoría"
@@ -80,7 +80,7 @@ export default function BudgetCreate(props: any) {
           <Controller
             name={"amount"}
             control={control}
-            render={({ field: { onChange, onBlur, value }, fieldState }) => (
+            render={({ field: { onChange, value }, fieldState }) => (
               <FormControl fieldState={fieldState} withLabel={true}>
                 <Input
                   type="number"
@@ -100,7 +100,7 @@ export default function BudgetCreate(props: any) {
           <Controller
             name={"badgeId"}
             control={control}
-            render={({ field: { onChange, onBlur, value }, fieldState }) => (
+            render={({ field: { onChange, value }, fieldState }) => (
               <FormControl fieldState={fieldState} withLabel={true}>
                 <AutoComplete
                   label="Moneda"
@@ -119,7 +119,7 @@ export default function BudgetCreate(props: any) {
           <Controller
             name={"periodId"}
             control={control}
-            render={({ field: { onChange, onBlur, value }, fieldState }) => (
+            render={({ field: { onChange, value }, fieldState }) => (
               <FormControl fieldState={fieldState} withLabel={true}>
                 <Select
                   label="Periodo"
@@ -138,7 +138,7 @@ export default function BudgetCreate(props: any) {
           <Controller
             name={"year"}
             control={control}
-            render={({ field: { onChange, onBlur, value }, fieldState }) => (
+            render={({ field: { onChange, value }, fieldState }) => (
               <FormControl fieldState={fieldState} withLabel={true}>
                 <Input
                   type="number"

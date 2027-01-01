@@ -9,4 +9,6 @@
 export type PutApiBudgetsId200Category = {
   id?: string;
   name?: string;
+  color?: string;
+  icon?: string;
 };

@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { useGetApiAccounts } from "@@@/endpoints/account/account";
@@ -9,7 +9,6 @@ import {
   parseMovementsFile,
   downloadMovementTemplate,
   ParseResult,
-  ParsedMovementRow,
 } from "@/share/helpers/movementImportParser";
 import { useUserStore } from "@/share/storage";
 
@@ -23,7 +22,7 @@ export interface ImportSummary {
 
 export default function useMovementsImportViewModel() {
   const router = useRouter();
-  const { user } = useUserStore();
+  const { user: _user } = useUserStore();
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileBuffer, setFileBuffer] = useState<ArrayBuffer | null>(null);
@@ -139,7 +138,7 @@ export default function useMovementsImportViewModel() {
         const buffer = await file.arrayBuffer();
         setFileBuffer(buffer);
         reparse(buffer, defaultAccountId, defaultCategoryId);
-      } catch (error) {
+      } catch  {
         toast.error("No se pudo leer el archivo seleccionado");
         setIsParsing(false);
       }

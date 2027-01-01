@@ -1,13 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useParams } from "next/navigation";
 import { toast } from "react-toastify";
 
 import { budgetSchema } from "@/share/validation";
-
-import { useUserStore } from "@/share/storage";
 
 import { useGetApiCategories } from "@@@/endpoints/category/category";
 import {
@@ -23,22 +21,32 @@ export default function useBudgetsCreateViewModel() {
   const param = useParams();
   const { data: session } = authClient.useSession();
 
-  const [title, setTitle] = useState("Creacion de Presupuesto");
-  const [currencyOptions, setCurrencyOptions] = useState<
-    { label: string; value: string }[]
-  >([]);
-  const [periodsOptions, setPeriodsOptions] = useState<
-    { label: string; value: string }[]
-  >([]);
-  const [listCategories, setListCategories] = useState<any>([]);
+  const title = param.id ? "Edicion de Presupuesto" : "Creacion de Presupuesto";
+  const currencyOptions = useMemo(
+    () =>
+      (session?.badges ?? []).map((v) => ({
+        label: String(v.code),
+        value: String(v.id),
+      })),
+    [session?.badges],
+  );
+  const periodsOptions = useMemo(
+    () =>
+      (session?.periods ?? []).map((v) => ({
+        label: String(v.name),
+        value: String(v.id),
+      })),
+    [session?.periods],
+  );
   const [isLoading, setIsLoading] = useState(false);
+  const [defaultYear] = useState(() => new Date().getFullYear().toString());
 
   const { handleSubmit, control, reset } = useForm({
     resolver: zodResolver(budgetSchema),
     defaultValues: {
       periodId: "",
       amount: 0,
-      year: new Date().getFullYear().toString(),
+      year: defaultYear,
       categoryId: undefined,
       badgeId: undefined,
     },
@@ -120,29 +128,18 @@ export default function useBudgetsCreateViewModel() {
     );
   };
 
-  useEffect(() => {
-    if (session?.badges) {
-      setCurrencyOptions(
-        session.badges.map((v) => {
-          return {
-            label: String(v.code),
-            value: String(v.id),
-          };
-        }),
-      );
-      setPeriodsOptions(
-        session?.periods?.map((v) => {
-          return {
-            label: String(v.name),
-            value: String(v.id),
-          };
-        }),
-      );
-    }
-    if (param.id) {
-      setTitle("Edicion de Presupuesto");
-    }
-  }, [session, param.id]);
+  const listCategories = useMemo(
+    () =>
+      dataListCategories && Array.isArray(dataListCategories.content)
+        ? dataListCategories.content.map((category) => ({
+            label: category.name,
+            value: category.id,
+            icon: category.icon,
+            color: category.color,
+          }))
+        : [],
+    [dataListCategories],
+  );
 
   useEffect(() => {
     if (data?.id) {
@@ -154,22 +151,7 @@ export default function useBudgetsCreateViewModel() {
         year: data.year.toString(),
       });
     }
-  }, [data]);
-
-  useEffect(() => {
-    if (dataListCategories && Array.isArray(dataListCategories.content)) {
-      setListCategories(
-        dataListCategories.content.map((category) => {
-          return {
-            label: category.name,
-            value: category.id,
-            icon: category.icon,
-            color: category.color,
-          };
-        }),
-      );
-    }
-  }, [dataListCategories]);
+  }, [data, reset]);
 
   return {
     handleSubmit,

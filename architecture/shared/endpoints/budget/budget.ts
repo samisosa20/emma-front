@@ -66,6 +66,26 @@ import type { ErrorType , BodyType } from '../../../lib/api-client/api-client';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -81,35 +101,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
-
-export type getApiBudgetsResponse200 = {
-  data: GetApiBudgets200Item[]
-  status: 200
-}
-
-export type getApiBudgetsResponse400 = {
-  data: GetApiBudgets400
-  status: 400
-}
-
-export type getApiBudgetsResponse401 = {
-  data: GetApiBudgets401
-  status: 401
-}
-
-export type getApiBudgetsResponse500 = {
-  data: GetApiBudgets500
-  status: 500
-}
-
-export type getApiBudgetsResponseSuccess = (getApiBudgetsResponse200) & {
-  headers: Headers;
-};
-export type getApiBudgetsResponseError = (getApiBudgetsResponse400 | getApiBudgetsResponse401 | getApiBudgetsResponse500) & {
-  headers: Headers;
-};
-
-export type getApiBudgetsResponse = (getApiBudgetsResponseSuccess | getApiBudgetsResponseError)
 
 export const getGetApiBudgetsUrl = (params?: GetApiBudgetsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -129,9 +120,9 @@ export const getGetApiBudgetsUrl = (params?: GetApiBudgetsParams,) => {
 /**
  * Listar todos los presupuestos con paginación
  */
-export const getApiBudgets = async (params?: GetApiBudgetsParams, options?: Parameters<typeof apiClient>[1]): Promise<getApiBudgetsResponse> => {
+export const getApiBudgets = async (params?: GetApiBudgetsParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiBudgets200Item[]> => {
 
-  return apiClient<getApiBudgetsResponse>(getGetApiBudgetsUrl(params),
+  return apiClient<GetApiBudgets200Item[]>(getGetApiBudgetsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -145,9 +136,10 @@ export const getApiBudgets = async (params?: GetApiBudgetsParams, options?: Para
 
 
 export const getGetApiBudgetsQueryKey = (params?: GetApiBudgetsParams,) => {
-    return [
+    const queryKey = [
     `/api/budgets/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiBudgets>>, ErrorType<GetApiBudgets400 | GetApiBudgets401 | GetApiBudgets500>>;
     }
 
 
@@ -166,7 +158,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiBudgets>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiBudgets>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgets>>, TError> }
 }
 
 export type GetApiBudgetsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiBudgets>>>
@@ -183,7 +175,7 @@ export function useGetApiBudgets<TData = Awaited<ReturnType<typeof getApiBudgets
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgets>>, TError> }
 /** Listar todos los presupuestos con paginación */
 export function useGetApiBudgets<TData = Awaited<ReturnType<typeof getApiBudgets>>, TError = ErrorType<GetApiBudgets400 | GetApiBudgets401 | GetApiBudgets500>>(
  params?: GetApiBudgetsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgets>>, TError, TData>> & Pick<
@@ -194,21 +186,21 @@ export function useGetApiBudgets<TData = Awaited<ReturnType<typeof getApiBudgets
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgets>>, TError> }
 /** Listar todos los presupuestos con paginación */
 export function useGetApiBudgets<TData = Awaited<ReturnType<typeof getApiBudgets>>, TError = ErrorType<GetApiBudgets400 | GetApiBudgets401 | GetApiBudgets500>>(
  params?: GetApiBudgetsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgets>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgets>>, TError> }
 /** Listar todos los presupuestos con paginación */
 export function useGetApiBudgets<TData = Awaited<ReturnType<typeof getApiBudgets>>, TError = ErrorType<GetApiBudgets400 | GetApiBudgets401 | GetApiBudgets500>>(
  params?: GetApiBudgetsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgets>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgets>>, TError> } {
 
   const queryOptions = getGetApiBudgetsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgets>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -233,7 +225,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgets>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgets>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgets>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiBudgetsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiBudgets>>>
@@ -244,26 +236,26 @@ export type GetApiBudgetsSuspenseQueryError = ErrorType<GetApiBudgets400 | GetAp
 export function useGetApiBudgetsSuspense<TData = Awaited<ReturnType<typeof getApiBudgets>>, TError = ErrorType<GetApiBudgets400 | GetApiBudgets401 | GetApiBudgets500>>(
  params: undefined |  GetApiBudgetsParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgets>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgets>>, TError> }
 /** Listar todos los presupuestos con paginación */
 export function useGetApiBudgetsSuspense<TData = Awaited<ReturnType<typeof getApiBudgets>>, TError = ErrorType<GetApiBudgets400 | GetApiBudgets401 | GetApiBudgets500>>(
  params?: GetApiBudgetsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgets>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgets>>, TError> }
 /** Listar todos los presupuestos con paginación */
 export function useGetApiBudgetsSuspense<TData = Awaited<ReturnType<typeof getApiBudgets>>, TError = ErrorType<GetApiBudgets400 | GetApiBudgets401 | GetApiBudgets500>>(
  params?: GetApiBudgetsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgets>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgets>>, TError> }
 /** Listar todos los presupuestos con paginación */
 export function useGetApiBudgetsSuspense<TData = Awaited<ReturnType<typeof getApiBudgets>>, TError = ErrorType<GetApiBudgets400 | GetApiBudgets401 | GetApiBudgets500>>(
  params?: GetApiBudgetsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgets>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgets>>, TError> } {
 
   const queryOptions = getGetApiBudgetsSuspenseQueryOptions(params,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgets>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -272,35 +264,6 @@ export function useGetApiBudgetsSuspense<TData = Awaited<ReturnType<typeof getAp
 
 
 
-
-export type postApiBudgetsResponse200 = {
-  data: PostApiBudgets200
-  status: 200
-}
-
-export type postApiBudgetsResponse400 = {
-  data: PostApiBudgets400
-  status: 400
-}
-
-export type postApiBudgetsResponse401 = {
-  data: PostApiBudgets401
-  status: 401
-}
-
-export type postApiBudgetsResponse500 = {
-  data: PostApiBudgets500
-  status: 500
-}
-
-export type postApiBudgetsResponseSuccess = (postApiBudgetsResponse200) & {
-  headers: Headers;
-};
-export type postApiBudgetsResponseError = (postApiBudgetsResponse400 | postApiBudgetsResponse401 | postApiBudgetsResponse500) & {
-  headers: Headers;
-};
-
-export type postApiBudgetsResponse = (postApiBudgetsResponseSuccess | postApiBudgetsResponseError)
 
 export const getPostApiBudgetsUrl = () => {
 
@@ -313,27 +276,13 @@ export const getPostApiBudgetsUrl = () => {
 /**
  * Crear un nuevo presupuesto
  */
-export const postApiBudgets = async (postApiBudgetsBody: PostApiBudgetsBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiBudgetsResponse> => {
+export const postApiBudgets = async (postApiBudgetsBody: PostApiBudgetsBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiBudgets200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiBudgetsResponse>(getPostApiBudgetsUrl(),
+  return apiClient<PostApiBudgets200>(getPostApiBudgetsUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiBudgetsBody)
   }
 );}
@@ -387,36 +336,7 @@ export const usePostApiBudgets = <TError = ErrorType<PostApiBudgets400 | PostApi
       > => {
       return useMutation(getPostApiBudgetsMutationOptions(options), queryClient);
     }
-    export type getApiBudgetsIdResponse200 = {
-  data: GetApiBudgetsId200
-  status: 200
-}
-
-export type getApiBudgetsIdResponse400 = {
-  data: GetApiBudgetsId400
-  status: 400
-}
-
-export type getApiBudgetsIdResponse401 = {
-  data: GetApiBudgetsId401
-  status: 401
-}
-
-export type getApiBudgetsIdResponse500 = {
-  data: GetApiBudgetsId500
-  status: 500
-}
-
-export type getApiBudgetsIdResponseSuccess = (getApiBudgetsIdResponse200) & {
-  headers: Headers;
-};
-export type getApiBudgetsIdResponseError = (getApiBudgetsIdResponse400 | getApiBudgetsIdResponse401 | getApiBudgetsIdResponse500) & {
-  headers: Headers;
-};
-
-export type getApiBudgetsIdResponse = (getApiBudgetsIdResponseSuccess | getApiBudgetsIdResponseError)
-
-export const getGetApiBudgetsIdUrl = (id: string,) => {
+    export const getGetApiBudgetsIdUrl = (id: string,) => {
 
 
 
@@ -426,10 +346,11 @@ export const getGetApiBudgetsIdUrl = (id: string,) => {
 
 /**
  * Obtener detalles de un presupuesto por ID
+ * @param id ID del Presupuesto
  */
-export const getApiBudgetsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<getApiBudgetsIdResponse> => {
+export const getApiBudgetsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<GetApiBudgetsId200> => {
 
-  return apiClient<getApiBudgetsIdResponse>(getGetApiBudgetsIdUrl(id),
+  return apiClient<GetApiBudgetsId200>(getGetApiBudgetsIdUrl(id),
   {
     ...options,
     method: 'GET'
@@ -443,9 +364,10 @@ export const getApiBudgetsId = async (id: string, options?: Parameters<typeof ap
 
 
 export const getGetApiBudgetsIdQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/budgets/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiBudgetsId>>, ErrorType<GetApiBudgetsId400 | GetApiBudgetsId401 | GetApiBudgetsId500>>;
     }
 
 
@@ -464,14 +386,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsId>>, TError> }
 }
 
 export type GetApiBudgetsIdQueryResult = NonNullable<Awaited<ReturnType<typeof getApiBudgetsId>>>
 export type GetApiBudgetsIdQueryError = ErrorType<GetApiBudgetsId400 | GetApiBudgetsId401 | GetApiBudgetsId500>
 
 
-/** Obtener detalles de un presupuesto por ID */
+/**
+ * Obtener detalles de un presupuesto por ID
+ * @param id ID del Presupuesto
+ */
 export function useGetApiBudgetsId<TData = Awaited<ReturnType<typeof getApiBudgetsId>>, TError = ErrorType<GetApiBudgetsId400 | GetApiBudgetsId401 | GetApiBudgetsId500>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsId>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -481,8 +406,11 @@ export function useGetApiBudgetsId<TData = Awaited<ReturnType<typeof getApiBudge
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un presupuesto por ID */
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsId>>, TError> }
+/**
+ * Obtener detalles de un presupuesto por ID
+ * @param id ID del Presupuesto
+ */
 export function useGetApiBudgetsId<TData = Awaited<ReturnType<typeof getApiBudgetsId>>, TError = ErrorType<GetApiBudgetsId400 | GetApiBudgetsId401 | GetApiBudgetsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsId>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -492,21 +420,27 @@ export function useGetApiBudgetsId<TData = Awaited<ReturnType<typeof getApiBudge
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un presupuesto por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsId>>, TError> }
+/**
+ * Obtener detalles de un presupuesto por ID
+ * @param id ID del Presupuesto
+ */
 export function useGetApiBudgetsId<TData = Awaited<ReturnType<typeof getApiBudgetsId>>, TError = ErrorType<GetApiBudgetsId400 | GetApiBudgetsId401 | GetApiBudgetsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un presupuesto por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsId>>, TError> }
+/**
+ * Obtener detalles de un presupuesto por ID
+ * @param id ID del Presupuesto
+ */
 export function useGetApiBudgetsId<TData = Awaited<ReturnType<typeof getApiBudgetsId>>, TError = ErrorType<GetApiBudgetsId400 | GetApiBudgetsId401 | GetApiBudgetsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsId>>, TError> } {
 
   const queryOptions = getGetApiBudgetsIdQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -531,37 +465,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsId>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiBudgetsIdSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiBudgetsId>>>
 export type GetApiBudgetsIdSuspenseQueryError = ErrorType<GetApiBudgetsId400 | GetApiBudgetsId401 | GetApiBudgetsId500>
 
 
-/** Obtener detalles de un presupuesto por ID */
+/**
+ * Obtener detalles de un presupuesto por ID
+ * @param id ID del Presupuesto
+ */
 export function useGetApiBudgetsIdSuspense<TData = Awaited<ReturnType<typeof getApiBudgetsId>>, TError = ErrorType<GetApiBudgetsId400 | GetApiBudgetsId401 | GetApiBudgetsId500>>(
  id: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un presupuesto por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsId>>, TError> }
+/**
+ * Obtener detalles de un presupuesto por ID
+ * @param id ID del Presupuesto
+ */
 export function useGetApiBudgetsIdSuspense<TData = Awaited<ReturnType<typeof getApiBudgetsId>>, TError = ErrorType<GetApiBudgetsId400 | GetApiBudgetsId401 | GetApiBudgetsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un presupuesto por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsId>>, TError> }
+/**
+ * Obtener detalles de un presupuesto por ID
+ * @param id ID del Presupuesto
+ */
 export function useGetApiBudgetsIdSuspense<TData = Awaited<ReturnType<typeof getApiBudgetsId>>, TError = ErrorType<GetApiBudgetsId400 | GetApiBudgetsId401 | GetApiBudgetsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un presupuesto por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsId>>, TError> }
+/**
+ * Obtener detalles de un presupuesto por ID
+ * @param id ID del Presupuesto
+ */
 export function useGetApiBudgetsIdSuspense<TData = Awaited<ReturnType<typeof getApiBudgetsId>>, TError = ErrorType<GetApiBudgetsId400 | GetApiBudgetsId401 | GetApiBudgetsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsId>>, TError> } {
 
   const queryOptions = getGetApiBudgetsIdSuspenseQueryOptions(id,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -570,35 +516,6 @@ export function useGetApiBudgetsIdSuspense<TData = Awaited<ReturnType<typeof get
 
 
 
-
-export type putApiBudgetsIdResponse200 = {
-  data: PutApiBudgetsId200
-  status: 200
-}
-
-export type putApiBudgetsIdResponse400 = {
-  data: PutApiBudgetsId400
-  status: 400
-}
-
-export type putApiBudgetsIdResponse401 = {
-  data: PutApiBudgetsId401
-  status: 401
-}
-
-export type putApiBudgetsIdResponse500 = {
-  data: PutApiBudgetsId500
-  status: 500
-}
-
-export type putApiBudgetsIdResponseSuccess = (putApiBudgetsIdResponse200) & {
-  headers: Headers;
-};
-export type putApiBudgetsIdResponseError = (putApiBudgetsIdResponse400 | putApiBudgetsIdResponse401 | putApiBudgetsIdResponse500) & {
-  headers: Headers;
-};
-
-export type putApiBudgetsIdResponse = (putApiBudgetsIdResponseSuccess | putApiBudgetsIdResponseError)
 
 export const getPutApiBudgetsIdUrl = (id: string,) => {
 
@@ -610,29 +527,16 @@ export const getPutApiBudgetsIdUrl = (id: string,) => {
 
 /**
  * Actualizar un presupuesto existente por ID
+ * @param id ID del Presupuesto
  */
 export const putApiBudgetsId = async (id: string,
-    putApiBudgetsIdBody: PutApiBudgetsIdBody, options?: Parameters<typeof apiClient>[1]): Promise<putApiBudgetsIdResponse> => {
+    putApiBudgetsIdBody: PutApiBudgetsIdBody, options?: Parameters<typeof apiClient>[1]): Promise<PutApiBudgetsId200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<putApiBudgetsIdResponse>(getPutApiBudgetsIdUrl(id),
+  return apiClient<PutApiBudgetsId200>(getPutApiBudgetsIdUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(putApiBudgetsIdBody)
   }
 );}
@@ -673,7 +577,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutApiBudgetsIdMutationResult = NonNullable<Awaited<ReturnType<typeof putApiBudgetsId>>>
     export type PutApiBudgetsIdMutationBody = BodyType<PutApiBudgetsIdBody>
     export type PutApiBudgetsIdMutationError = ErrorType<PutApiBudgetsId400 | PutApiBudgetsId401 | PutApiBudgetsId500>
-    export type PutApiBudgetsIdMutationVariables = {id: string;data: BodyType<PutApiBudgetsIdBody>}
+    export type PutApiBudgetsIdMutationVariables = {
+/** ID del Presupuesto */
+id: string;data: BodyType<PutApiBudgetsIdBody>}
 
     /** Actualizar un presupuesto existente por ID */
 export const usePutApiBudgetsId = <TError = ErrorType<PutApiBudgetsId400 | PutApiBudgetsId401 | PutApiBudgetsId500>,
@@ -686,36 +592,7 @@ export const usePutApiBudgetsId = <TError = ErrorType<PutApiBudgetsId400 | PutAp
       > => {
       return useMutation(getPutApiBudgetsIdMutationOptions(options), queryClient);
     }
-    export type deleteApiBudgetsIdResponse200 = {
-  data: DeleteApiBudgetsId200
-  status: 200
-}
-
-export type deleteApiBudgetsIdResponse400 = {
-  data: DeleteApiBudgetsId400
-  status: 400
-}
-
-export type deleteApiBudgetsIdResponse401 = {
-  data: DeleteApiBudgetsId401
-  status: 401
-}
-
-export type deleteApiBudgetsIdResponse500 = {
-  data: DeleteApiBudgetsId500
-  status: 500
-}
-
-export type deleteApiBudgetsIdResponseSuccess = (deleteApiBudgetsIdResponse200) & {
-  headers: Headers;
-};
-export type deleteApiBudgetsIdResponseError = (deleteApiBudgetsIdResponse400 | deleteApiBudgetsIdResponse401 | deleteApiBudgetsIdResponse500) & {
-  headers: Headers;
-};
-
-export type deleteApiBudgetsIdResponse = (deleteApiBudgetsIdResponseSuccess | deleteApiBudgetsIdResponseError)
-
-export const getDeleteApiBudgetsIdUrl = (id: string,) => {
+    export const getDeleteApiBudgetsIdUrl = (id: string,) => {
 
 
 
@@ -725,10 +602,11 @@ export const getDeleteApiBudgetsIdUrl = (id: string,) => {
 
 /**
  * Eliminar un presupuesto por ID
+ * @param id ID del Presupuesto
  */
-export const deleteApiBudgetsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<deleteApiBudgetsIdResponse> => {
+export const deleteApiBudgetsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<DeleteApiBudgetsId200> => {
 
-  return apiClient<deleteApiBudgetsIdResponse>(getDeleteApiBudgetsIdUrl(id),
+  return apiClient<DeleteApiBudgetsId200>(getDeleteApiBudgetsIdUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -773,7 +651,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteApiBudgetsIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiBudgetsId>>>
 
     export type DeleteApiBudgetsIdMutationError = ErrorType<DeleteApiBudgetsId400 | DeleteApiBudgetsId401 | DeleteApiBudgetsId500>
-    export type DeleteApiBudgetsIdMutationVariables = {id: string}
+    export type DeleteApiBudgetsIdMutationVariables = {
+/** ID del Presupuesto */
+id: string}
 
     /** Eliminar un presupuesto por ID */
 export const useDeleteApiBudgetsId = <TError = ErrorType<DeleteApiBudgetsId400 | DeleteApiBudgetsId401 | DeleteApiBudgetsId500>,
@@ -786,36 +666,7 @@ export const useDeleteApiBudgetsId = <TError = ErrorType<DeleteApiBudgetsId400 |
       > => {
       return useMutation(getDeleteApiBudgetsIdMutationOptions(options), queryClient);
     }
-    export type getApiBudgetsListYearResponse200 = {
-  data: GetApiBudgetsListYear200Item[]
-  status: 200
-}
-
-export type getApiBudgetsListYearResponse400 = {
-  data: GetApiBudgetsListYear400
-  status: 400
-}
-
-export type getApiBudgetsListYearResponse401 = {
-  data: GetApiBudgetsListYear401
-  status: 401
-}
-
-export type getApiBudgetsListYearResponse500 = {
-  data: GetApiBudgetsListYear500
-  status: 500
-}
-
-export type getApiBudgetsListYearResponseSuccess = (getApiBudgetsListYearResponse200) & {
-  headers: Headers;
-};
-export type getApiBudgetsListYearResponseError = (getApiBudgetsListYearResponse400 | getApiBudgetsListYearResponse401 | getApiBudgetsListYearResponse500) & {
-  headers: Headers;
-};
-
-export type getApiBudgetsListYearResponse = (getApiBudgetsListYearResponseSuccess | getApiBudgetsListYearResponseError)
-
-export const getGetApiBudgetsListYearUrl = (params?: GetApiBudgetsListYearParams,) => {
+    export const getGetApiBudgetsListYearUrl = (params?: GetApiBudgetsListYearParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -833,9 +684,9 @@ export const getGetApiBudgetsListYearUrl = (params?: GetApiBudgetsListYearParams
 /**
  * Obtener el listado por años de los presupuestos
  */
-export const getApiBudgetsListYear = async (params?: GetApiBudgetsListYearParams, options?: Parameters<typeof apiClient>[1]): Promise<getApiBudgetsListYearResponse> => {
+export const getApiBudgetsListYear = async (params?: GetApiBudgetsListYearParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiBudgetsListYear200Item[]> => {
 
-  return apiClient<getApiBudgetsListYearResponse>(getGetApiBudgetsListYearUrl(params),
+  return apiClient<GetApiBudgetsListYear200Item[]>(getGetApiBudgetsListYearUrl(params),
   {
     ...options,
     method: 'GET'
@@ -849,9 +700,10 @@ export const getApiBudgetsListYear = async (params?: GetApiBudgetsListYearParams
 
 
 export const getGetApiBudgetsListYearQueryKey = (params?: GetApiBudgetsListYearParams,) => {
-    return [
+    const queryKey = [
     `/api/budgets/list-year`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiBudgetsListYear>>, ErrorType<GetApiBudgetsListYear400 | GetApiBudgetsListYear401 | GetApiBudgetsListYear500>>;
     }
 
 
@@ -870,7 +722,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError> }
 }
 
 export type GetApiBudgetsListYearQueryResult = NonNullable<Awaited<ReturnType<typeof getApiBudgetsListYear>>>
@@ -887,7 +739,7 @@ export function useGetApiBudgetsListYear<TData = Awaited<ReturnType<typeof getAp
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError> }
 /** Obtener el listado por años de los presupuestos */
 export function useGetApiBudgetsListYear<TData = Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError = ErrorType<GetApiBudgetsListYear400 | GetApiBudgetsListYear401 | GetApiBudgetsListYear500>>(
  params?: GetApiBudgetsListYearParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError, TData>> & Pick<
@@ -898,21 +750,21 @@ export function useGetApiBudgetsListYear<TData = Awaited<ReturnType<typeof getAp
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError> }
 /** Obtener el listado por años de los presupuestos */
 export function useGetApiBudgetsListYear<TData = Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError = ErrorType<GetApiBudgetsListYear400 | GetApiBudgetsListYear401 | GetApiBudgetsListYear500>>(
  params?: GetApiBudgetsListYearParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError> }
 /** Obtener el listado por años de los presupuestos */
 export function useGetApiBudgetsListYear<TData = Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError = ErrorType<GetApiBudgetsListYear400 | GetApiBudgetsListYear401 | GetApiBudgetsListYear500>>(
  params?: GetApiBudgetsListYearParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError> } {
 
   const queryOptions = getGetApiBudgetsListYearQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -937,7 +789,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiBudgetsListYearSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiBudgetsListYear>>>
@@ -948,26 +800,26 @@ export type GetApiBudgetsListYearSuspenseQueryError = ErrorType<GetApiBudgetsLis
 export function useGetApiBudgetsListYearSuspense<TData = Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError = ErrorType<GetApiBudgetsListYear400 | GetApiBudgetsListYear401 | GetApiBudgetsListYear500>>(
  params: undefined |  GetApiBudgetsListYearParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError> }
 /** Obtener el listado por años de los presupuestos */
 export function useGetApiBudgetsListYearSuspense<TData = Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError = ErrorType<GetApiBudgetsListYear400 | GetApiBudgetsListYear401 | GetApiBudgetsListYear500>>(
  params?: GetApiBudgetsListYearParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError> }
 /** Obtener el listado por años de los presupuestos */
 export function useGetApiBudgetsListYearSuspense<TData = Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError = ErrorType<GetApiBudgetsListYear400 | GetApiBudgetsListYear401 | GetApiBudgetsListYear500>>(
  params?: GetApiBudgetsListYearParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError> }
 /** Obtener el listado por años de los presupuestos */
 export function useGetApiBudgetsListYearSuspense<TData = Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError = ErrorType<GetApiBudgetsListYear400 | GetApiBudgetsListYear401 | GetApiBudgetsListYear500>>(
  params?: GetApiBudgetsListYearParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError> } {
 
   const queryOptions = getGetApiBudgetsListYearSuspenseQueryOptions(params,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBudgetsListYear>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

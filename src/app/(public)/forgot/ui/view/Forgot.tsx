@@ -41,7 +41,7 @@ export default function Register(props: any) {
             <Controller
               name={"email"}
               control={control}
-              render={({ field: { onChange, onBlur, value }, fieldState }) => (
+              render={({ field: { onChange, value }, fieldState }) => (
                 <FormControl fieldState={fieldState}>
                   <Input
                     type="email"

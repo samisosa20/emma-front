@@ -7,6 +7,7 @@
  */
 import type { GetApiBudgets200ItemBadge } from './getApiBudgets200ItemBadge';
 import type { GetApiBudgets200ItemCategory } from './getApiBudgets200ItemCategory';
+import type { GetApiBudgets200ItemPeriod } from './getApiBudgets200ItemPeriod';
 
 export type GetApiBudgets200Item = {
   year: number;
@@ -16,4 +17,5 @@ export type GetApiBudgets200Item = {
   difference: number;
   badge: GetApiBudgets200ItemBadge;
   category: GetApiBudgets200ItemCategory;
+  period: GetApiBudgets200ItemPeriod;
 };

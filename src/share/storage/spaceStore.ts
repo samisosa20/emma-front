@@ -68,7 +68,7 @@ function generateLocalCode(): string {
 
 export const useSpaceStore = create<SpaceState>()(
   persist(
-    (set, get) => ({
+    (set, _get) => ({
       activeSpaceId: null, // Default to Personal
       spaces: [], // Clean slate
       pendingInvitations: [],
@@ -80,7 +80,7 @@ export const useSpaceStore = create<SpaceState>()(
             const { queryClient } = require("@/app/providers");
             queryClient?.invalidateQueries();
             queryClient?.refetchQueries();
-          } catch (e) {
+          } catch  {
             // ignore
           }
         }
@@ -113,7 +113,7 @@ export const useSpaceStore = create<SpaceState>()(
               });
             }
           }
-        } catch (e) {
+        } catch  {
           // ignore
         }
       },
@@ -138,7 +138,7 @@ export const useSpaceStore = create<SpaceState>()(
           } else {
             throw new Error("Fallback local creation");
           }
-        } catch (e) {
+        } catch  {
           const localCode = generateLocalCode();
           newSpace = {
             id: `space-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
@@ -170,19 +170,15 @@ export const useSpaceStore = create<SpaceState>()(
       },
 
       updateSpace: async (id: string, name: string, description?: string, currency?: string, user?: any) => {
-        try {
-          const res = await fetch(`/api/shared-spaces/${id}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, description, currency, user }),
-          });
+        const res = await fetch(`/api/shared-spaces/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, description, currency, user }),
+        });
 
-          if (!res.ok) {
-            const data = await res.json();
-            throw new Error(data.message || "No tienes permisos para editar este espacio");
-          }
-        } catch (e: any) {
-          throw e;
+        if (!res.ok) {
+          const data = await res.json();
+          throw new Error(data.message || "No tienes permisos para editar este espacio");
         }
 
         set((state) => ({
@@ -200,20 +196,16 @@ export const useSpaceStore = create<SpaceState>()(
       },
 
       deleteSpace: async (id: string, user?: any) => {
-        try {
-          const userId = user?.id || "";
-          const userEmail = user?.email || "";
-          const res = await fetch(
-            `/api/shared-spaces/${id}?userId=${encodeURIComponent(userId)}&userEmail=${encodeURIComponent(userEmail)}`,
-            { method: "DELETE" }
-          );
+        const userId = user?.id || "";
+        const userEmail = user?.email || "";
+        const res = await fetch(
+          `/api/shared-spaces/${id}?userId=${encodeURIComponent(userId)}&userEmail=${encodeURIComponent(userEmail)}`,
+          { method: "DELETE" }
+        );
 
-          if (!res.ok) {
-            const data = await res.json();
-            throw new Error(data.message || "No tienes permisos para eliminar este espacio");
-          }
-        } catch (e: any) {
-          throw e;
+        if (!res.ok) {
+          const data = await res.json();
+          throw new Error(data.message || "No tienes permisos para eliminar este espacio");
         }
 
         set((state) => ({
@@ -256,7 +248,7 @@ export const useSpaceStore = create<SpaceState>()(
               message: data.message || `Código "${cleanCode}" no válido o no encontrado.`,
             };
           }
-        } catch (error: any) {
+        } catch  {
           return {
             success: false,
             message: "Error de conexión al verificar el código de invitación.",
@@ -271,7 +263,7 @@ export const useSpaceStore = create<SpaceState>()(
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ user }),
           });
-        } catch (e) {
+        } catch  {
           // continue
         }
 

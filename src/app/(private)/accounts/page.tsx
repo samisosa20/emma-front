@@ -13,7 +13,7 @@ const Accounts = () => {
   const { SegmentedControl, Loading, TitleHelp } = useComponents();
 
   const {
-    data,
+    data: _data,
     isLoading,
     handleToggle,
     isChecked,
@@ -82,7 +82,7 @@ const Accounts = () => {
         </div>
       </div>
 
-      {dataBalance?.length > 0 && (
+      {dataBalance && dataBalance.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {dataBalance
             .filter((balance) => balance.amount != 0)
@@ -92,7 +92,7 @@ const Accounts = () => {
                 className="bg-slate-900/60 backdrop-blur-xl rounded-2xl p-5 shadow-[0_8px_30px_rgba(0,0,0,0.35)] border border-slate-800/80"
               >
                 <p className="font-mono text-[10px] text-slate-400 uppercase mb-2 tracking-widest font-bold">
-                  {balance.title || "Balance"}
+                  {balance.code || "Balance"}
                 </p>
                 <div className="flex items-baseline gap-2">
                   <span className="font-mono text-2xl font-bold text-emerald-400">

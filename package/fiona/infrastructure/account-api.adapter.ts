@@ -27,18 +27,6 @@ class AccountApiAdapter implements AccountAdapter {
     if (result.error) {
       return result;
     }
-    const transformedData =
-      result.balances.length > 0
-        ? Object.keys(result.balances[0])
-            .filter((key) => key !== "i" && key !== "currency")
-            .map((key) => ({
-              title: key,
-              values: result.balances.map(
-                (item: any) =>
-                  `${parseFloat(item[key]).toLocaleString()} ${item.currency}`
-              ),
-            }))
-        : [];
     return {
       status: result.status,
       accounts: result.accounts,

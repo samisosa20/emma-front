@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 
@@ -14,6 +14,23 @@ import { GetApiMovements200ContentItem } from "@@@/domain/models";
 import { toast } from "react-toastify";
 import { authClient } from "@/share/lib/auth-client";
 
+const EMPTY_CURRENCIES: never[] = [];
+let cachedCurrenciesRaw: string | null = null;
+let cachedCurrenciesParsed: any[] = EMPTY_CURRENCIES;
+
+const getClientCurrencies = () => {
+  try {
+    const raw = localStorage.getItem("fiona-user");
+    if (raw !== cachedCurrenciesRaw) {
+      cachedCurrenciesRaw = raw;
+      cachedCurrenciesParsed = raw ? JSON.parse(raw).currencies || EMPTY_CURRENCIES : EMPTY_CURRENCIES;
+    }
+    return cachedCurrenciesParsed;
+  } catch {
+    return EMPTY_CURRENCIES;
+  }
+};
+
 export default function useCategoryDetailViewModel() {
   const param = useParams();
   const router = useRouter();
@@ -24,11 +41,15 @@ export default function useCategoryDetailViewModel() {
 
   const [isChecked, setIsChecked] = useState(true);
   const [search, setSearch] = useState("");
-  const [currencyOptions, setCurrencyOptions] = useState([]);
-  const [groupsOptions, setGroupsOptions] = useState<
-    { value: string; label: string }[]
-  >([]);
-  const [filters, setFilters] = useState({
+  const groupsOptions = useMemo(
+    () =>
+      (session?.groupCategories ?? []).map((g) => ({
+        value: g.id,
+        label: String(g.name),
+      })),
+    [session?.groupCategories],
+  );
+  const [, setFilters] = useState({
     badge_id: currencyParams,
   });
   const [currency, setCurrency] = useState("");
@@ -36,6 +57,10 @@ export default function useCategoryDetailViewModel() {
   const [listMovements, setListMovement] = useState<
     GetApiMovements200ContentItem[]
   >([]);
+  const [prevMovementsKey, setPrevMovementsKey] = useState<{
+    content: GetApiMovements200ContentItem[] | undefined;
+    page: number;
+  }>({ content: undefined, page: 1 });
 
   const { handleSubmit: handleFilterSubmit, control: controlFilters } =
     useForm();
@@ -92,7 +117,7 @@ export default function useCategoryDetailViewModel() {
         data: payload,
       },
       {
-        onSuccess: (result) => {
+        onSuccess: (_result) => {
           toast.success("Categoría actualizada");
           refetchCategory();
         },
@@ -143,49 +168,24 @@ export default function useCategoryDetailViewModel() {
     if (isError) router.push("/login");
   }, [isError, router]);
 
-  useEffect(() => {
-    if (!dataMovements?.content) {
-      return;
-    }
+  const currencyOptions = useSyncExternalStore(
+    () => () => {},
+    getClientCurrencies,
+    () => EMPTY_CURRENCIES,
+  );
 
+  if (
+    dataMovements?.content &&
+    (prevMovementsKey.content !== dataMovements.content ||
+      prevMovementsKey.page !== page)
+  ) {
+    setPrevMovementsKey({ content: dataMovements.content, page });
     const combinedUniqueMovements = new Set([
       ...(page > 1 ? listMovements : []),
       ...dataMovements.content,
     ]);
-
     setListMovement(Array.from(combinedUniqueMovements));
-  }, [dataMovements?.content]);
-
-  useEffect(() => {
-    if (session?.user) {
-      setGroupsOptions(
-        session?.groupCategories?.map((g: any) => {
-          return { value: g.id, label: g.name };
-        }) || [],
-      );
-    }
-  }, [session?.user]);
-
-  useEffect(() => {
-    const user = localStorage.getItem("fiona-user");
-    if (user) {
-      const userjson = JSON.parse(user);
-      setCurrencyOptions(userjson.currencies);
-      /* setValue(
-        "badge_id",
-        userjson.currencies.find((v: any) => {
-          if (currencyParams) return v.value == currencyParams;
-          return v.value == userjson.currency;
-        })
-      );
-      setCurrency(
-        userjson.currencies.find((v: any) => {
-          if (currencyParams) return v.value == currencyParams;
-          return v.value == userjson.currency;
-        }).label
-      ); */
-    }
-  }, []);
+  }
 
   return {
     isLoading,

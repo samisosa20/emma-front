@@ -83,7 +83,7 @@ export const SpaceSwitcher = memo(function SpaceSwitcher({
       setNewSpaceName("");
       setNewSpaceDescription("");
       setIsOpen(false);
-    } catch (err: any) {
+    } catch  {
       toast.error("No se pudo crear el espacio");
     }
   };

@@ -61,6 +61,26 @@ import type { ErrorType , BodyType } from '../../../lib/api-client/api-client';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -76,35 +96,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
-
-export type getApiMovementsResponse200 = {
-  data: GetApiMovements200
-  status: 200
-}
-
-export type getApiMovementsResponse400 = {
-  data: GetApiMovements400
-  status: 400
-}
-
-export type getApiMovementsResponse401 = {
-  data: GetApiMovements401
-  status: 401
-}
-
-export type getApiMovementsResponse500 = {
-  data: GetApiMovements500
-  status: 500
-}
-
-export type getApiMovementsResponseSuccess = (getApiMovementsResponse200) & {
-  headers: Headers;
-};
-export type getApiMovementsResponseError = (getApiMovementsResponse400 | getApiMovementsResponse401 | getApiMovementsResponse500) & {
-  headers: Headers;
-};
-
-export type getApiMovementsResponse = (getApiMovementsResponseSuccess | getApiMovementsResponseError)
 
 export const getGetApiMovementsUrl = (params?: GetApiMovementsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -124,9 +115,9 @@ export const getGetApiMovementsUrl = (params?: GetApiMovementsParams,) => {
 /**
  * Listar todos los movimientos con paginación
  */
-export const getApiMovements = async (params?: GetApiMovementsParams, options?: Parameters<typeof apiClient>[1]): Promise<getApiMovementsResponse> => {
+export const getApiMovements = async (params?: GetApiMovementsParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiMovements200> => {
 
-  return apiClient<getApiMovementsResponse>(getGetApiMovementsUrl(params),
+  return apiClient<GetApiMovements200>(getGetApiMovementsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -140,9 +131,10 @@ export const getApiMovements = async (params?: GetApiMovementsParams, options?: 
 
 
 export const getGetApiMovementsQueryKey = (params?: GetApiMovementsParams,) => {
-    return [
+    const queryKey = [
     `/api/movements/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiMovements>>, ErrorType<GetApiMovements400 | GetApiMovements401 | GetApiMovements500>>;
     }
 
 
@@ -161,7 +153,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiMovements>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiMovements>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovements>>, TError> }
 }
 
 export type GetApiMovementsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiMovements>>>
@@ -178,7 +170,7 @@ export function useGetApiMovements<TData = Awaited<ReturnType<typeof getApiMovem
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovements>>, TError> }
 /** Listar todos los movimientos con paginación */
 export function useGetApiMovements<TData = Awaited<ReturnType<typeof getApiMovements>>, TError = ErrorType<GetApiMovements400 | GetApiMovements401 | GetApiMovements500>>(
  params?: GetApiMovementsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiMovements>>, TError, TData>> & Pick<
@@ -189,21 +181,21 @@ export function useGetApiMovements<TData = Awaited<ReturnType<typeof getApiMovem
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovements>>, TError> }
 /** Listar todos los movimientos con paginación */
 export function useGetApiMovements<TData = Awaited<ReturnType<typeof getApiMovements>>, TError = ErrorType<GetApiMovements400 | GetApiMovements401 | GetApiMovements500>>(
  params?: GetApiMovementsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiMovements>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovements>>, TError> }
 /** Listar todos los movimientos con paginación */
 export function useGetApiMovements<TData = Awaited<ReturnType<typeof getApiMovements>>, TError = ErrorType<GetApiMovements400 | GetApiMovements401 | GetApiMovements500>>(
  params?: GetApiMovementsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiMovements>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovements>>, TError> } {
 
   const queryOptions = getGetApiMovementsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovements>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -228,7 +220,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiMovements>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiMovements>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovements>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiMovementsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiMovements>>>
@@ -239,26 +231,26 @@ export type GetApiMovementsSuspenseQueryError = ErrorType<GetApiMovements400 | G
 export function useGetApiMovementsSuspense<TData = Awaited<ReturnType<typeof getApiMovements>>, TError = ErrorType<GetApiMovements400 | GetApiMovements401 | GetApiMovements500>>(
  params: undefined |  GetApiMovementsParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiMovements>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovements>>, TError> }
 /** Listar todos los movimientos con paginación */
 export function useGetApiMovementsSuspense<TData = Awaited<ReturnType<typeof getApiMovements>>, TError = ErrorType<GetApiMovements400 | GetApiMovements401 | GetApiMovements500>>(
  params?: GetApiMovementsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiMovements>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovements>>, TError> }
 /** Listar todos los movimientos con paginación */
 export function useGetApiMovementsSuspense<TData = Awaited<ReturnType<typeof getApiMovements>>, TError = ErrorType<GetApiMovements400 | GetApiMovements401 | GetApiMovements500>>(
  params?: GetApiMovementsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiMovements>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovements>>, TError> }
 /** Listar todos los movimientos con paginación */
 export function useGetApiMovementsSuspense<TData = Awaited<ReturnType<typeof getApiMovements>>, TError = ErrorType<GetApiMovements400 | GetApiMovements401 | GetApiMovements500>>(
  params?: GetApiMovementsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiMovements>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovements>>, TError> } {
 
   const queryOptions = getGetApiMovementsSuspenseQueryOptions(params,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovements>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -267,35 +259,6 @@ export function useGetApiMovementsSuspense<TData = Awaited<ReturnType<typeof get
 
 
 
-
-export type postApiMovementsResponse200 = {
-  data: PostApiMovements200
-  status: 200
-}
-
-export type postApiMovementsResponse400 = {
-  data: PostApiMovements400
-  status: 400
-}
-
-export type postApiMovementsResponse401 = {
-  data: PostApiMovements401
-  status: 401
-}
-
-export type postApiMovementsResponse500 = {
-  data: PostApiMovements500
-  status: 500
-}
-
-export type postApiMovementsResponseSuccess = (postApiMovementsResponse200) & {
-  headers: Headers;
-};
-export type postApiMovementsResponseError = (postApiMovementsResponse400 | postApiMovementsResponse401 | postApiMovementsResponse500) & {
-  headers: Headers;
-};
-
-export type postApiMovementsResponse = (postApiMovementsResponseSuccess | postApiMovementsResponseError)
 
 export const getPostApiMovementsUrl = () => {
 
@@ -308,27 +271,13 @@ export const getPostApiMovementsUrl = () => {
 /**
  * Crear un nuevo movimiento (transacción)
  */
-export const postApiMovements = async (postApiMovementsBody: PostApiMovementsBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiMovementsResponse> => {
+export const postApiMovements = async (postApiMovementsBody: PostApiMovementsBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiMovements200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiMovementsResponse>(getPostApiMovementsUrl(),
+  return apiClient<PostApiMovements200>(getPostApiMovementsUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiMovementsBody)
   }
 );}
@@ -382,36 +331,7 @@ export const usePostApiMovements = <TError = ErrorType<PostApiMovements400 | Pos
       > => {
       return useMutation(getPostApiMovementsMutationOptions(options), queryClient);
     }
-    export type getApiMovementsIdResponse200 = {
-  data: GetApiMovementsId200
-  status: 200
-}
-
-export type getApiMovementsIdResponse400 = {
-  data: GetApiMovementsId400
-  status: 400
-}
-
-export type getApiMovementsIdResponse401 = {
-  data: GetApiMovementsId401
-  status: 401
-}
-
-export type getApiMovementsIdResponse500 = {
-  data: GetApiMovementsId500
-  status: 500
-}
-
-export type getApiMovementsIdResponseSuccess = (getApiMovementsIdResponse200) & {
-  headers: Headers;
-};
-export type getApiMovementsIdResponseError = (getApiMovementsIdResponse400 | getApiMovementsIdResponse401 | getApiMovementsIdResponse500) & {
-  headers: Headers;
-};
-
-export type getApiMovementsIdResponse = (getApiMovementsIdResponseSuccess | getApiMovementsIdResponseError)
-
-export const getGetApiMovementsIdUrl = (id: string,) => {
+    export const getGetApiMovementsIdUrl = (id: string,) => {
 
 
 
@@ -421,10 +341,11 @@ export const getGetApiMovementsIdUrl = (id: string,) => {
 
 /**
  * Obtener detalles de un movimiento por ID
+ * @param id ID del Movimiento
  */
-export const getApiMovementsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<getApiMovementsIdResponse> => {
+export const getApiMovementsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<GetApiMovementsId200> => {
 
-  return apiClient<getApiMovementsIdResponse>(getGetApiMovementsIdUrl(id),
+  return apiClient<GetApiMovementsId200>(getGetApiMovementsIdUrl(id),
   {
     ...options,
     method: 'GET'
@@ -438,9 +359,10 @@ export const getApiMovementsId = async (id: string, options?: Parameters<typeof 
 
 
 export const getGetApiMovementsIdQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/movements/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiMovementsId>>, ErrorType<GetApiMovementsId400 | GetApiMovementsId401 | GetApiMovementsId500>>;
     }
 
 
@@ -459,14 +381,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiMovementsId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiMovementsId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovementsId>>, TError> }
 }
 
 export type GetApiMovementsIdQueryResult = NonNullable<Awaited<ReturnType<typeof getApiMovementsId>>>
 export type GetApiMovementsIdQueryError = ErrorType<GetApiMovementsId400 | GetApiMovementsId401 | GetApiMovementsId500>
 
 
-/** Obtener detalles de un movimiento por ID */
+/**
+ * Obtener detalles de un movimiento por ID
+ * @param id ID del Movimiento
+ */
 export function useGetApiMovementsId<TData = Awaited<ReturnType<typeof getApiMovementsId>>, TError = ErrorType<GetApiMovementsId400 | GetApiMovementsId401 | GetApiMovementsId500>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiMovementsId>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -476,8 +401,11 @@ export function useGetApiMovementsId<TData = Awaited<ReturnType<typeof getApiMov
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un movimiento por ID */
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovementsId>>, TError> }
+/**
+ * Obtener detalles de un movimiento por ID
+ * @param id ID del Movimiento
+ */
 export function useGetApiMovementsId<TData = Awaited<ReturnType<typeof getApiMovementsId>>, TError = ErrorType<GetApiMovementsId400 | GetApiMovementsId401 | GetApiMovementsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiMovementsId>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -487,21 +415,27 @@ export function useGetApiMovementsId<TData = Awaited<ReturnType<typeof getApiMov
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un movimiento por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovementsId>>, TError> }
+/**
+ * Obtener detalles de un movimiento por ID
+ * @param id ID del Movimiento
+ */
 export function useGetApiMovementsId<TData = Awaited<ReturnType<typeof getApiMovementsId>>, TError = ErrorType<GetApiMovementsId400 | GetApiMovementsId401 | GetApiMovementsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiMovementsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un movimiento por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovementsId>>, TError> }
+/**
+ * Obtener detalles de un movimiento por ID
+ * @param id ID del Movimiento
+ */
 export function useGetApiMovementsId<TData = Awaited<ReturnType<typeof getApiMovementsId>>, TError = ErrorType<GetApiMovementsId400 | GetApiMovementsId401 | GetApiMovementsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiMovementsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovementsId>>, TError> } {
 
   const queryOptions = getGetApiMovementsIdQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovementsId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -526,37 +460,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiMovementsId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiMovementsId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovementsId>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiMovementsIdSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiMovementsId>>>
 export type GetApiMovementsIdSuspenseQueryError = ErrorType<GetApiMovementsId400 | GetApiMovementsId401 | GetApiMovementsId500>
 
 
-/** Obtener detalles de un movimiento por ID */
+/**
+ * Obtener detalles de un movimiento por ID
+ * @param id ID del Movimiento
+ */
 export function useGetApiMovementsIdSuspense<TData = Awaited<ReturnType<typeof getApiMovementsId>>, TError = ErrorType<GetApiMovementsId400 | GetApiMovementsId401 | GetApiMovementsId500>>(
  id: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiMovementsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un movimiento por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovementsId>>, TError> }
+/**
+ * Obtener detalles de un movimiento por ID
+ * @param id ID del Movimiento
+ */
 export function useGetApiMovementsIdSuspense<TData = Awaited<ReturnType<typeof getApiMovementsId>>, TError = ErrorType<GetApiMovementsId400 | GetApiMovementsId401 | GetApiMovementsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiMovementsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un movimiento por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovementsId>>, TError> }
+/**
+ * Obtener detalles de un movimiento por ID
+ * @param id ID del Movimiento
+ */
 export function useGetApiMovementsIdSuspense<TData = Awaited<ReturnType<typeof getApiMovementsId>>, TError = ErrorType<GetApiMovementsId400 | GetApiMovementsId401 | GetApiMovementsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiMovementsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un movimiento por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovementsId>>, TError> }
+/**
+ * Obtener detalles de un movimiento por ID
+ * @param id ID del Movimiento
+ */
 export function useGetApiMovementsIdSuspense<TData = Awaited<ReturnType<typeof getApiMovementsId>>, TError = ErrorType<GetApiMovementsId400 | GetApiMovementsId401 | GetApiMovementsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiMovementsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovementsId>>, TError> } {
 
   const queryOptions = getGetApiMovementsIdSuspenseQueryOptions(id,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiMovementsId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -565,35 +511,6 @@ export function useGetApiMovementsIdSuspense<TData = Awaited<ReturnType<typeof g
 
 
 
-
-export type putApiMovementsIdResponse200 = {
-  data: PutApiMovementsId200
-  status: 200
-}
-
-export type putApiMovementsIdResponse400 = {
-  data: PutApiMovementsId400
-  status: 400
-}
-
-export type putApiMovementsIdResponse401 = {
-  data: PutApiMovementsId401
-  status: 401
-}
-
-export type putApiMovementsIdResponse500 = {
-  data: PutApiMovementsId500
-  status: 500
-}
-
-export type putApiMovementsIdResponseSuccess = (putApiMovementsIdResponse200) & {
-  headers: Headers;
-};
-export type putApiMovementsIdResponseError = (putApiMovementsIdResponse400 | putApiMovementsIdResponse401 | putApiMovementsIdResponse500) & {
-  headers: Headers;
-};
-
-export type putApiMovementsIdResponse = (putApiMovementsIdResponseSuccess | putApiMovementsIdResponseError)
 
 export const getPutApiMovementsIdUrl = (id: string,) => {
 
@@ -605,29 +522,16 @@ export const getPutApiMovementsIdUrl = (id: string,) => {
 
 /**
  * Actualizar un movimiento existente por ID
+ * @param id ID del Movimiento
  */
 export const putApiMovementsId = async (id: string,
-    putApiMovementsIdBody: PutApiMovementsIdBody, options?: Parameters<typeof apiClient>[1]): Promise<putApiMovementsIdResponse> => {
+    putApiMovementsIdBody: PutApiMovementsIdBody, options?: Parameters<typeof apiClient>[1]): Promise<PutApiMovementsId200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<putApiMovementsIdResponse>(getPutApiMovementsIdUrl(id),
+  return apiClient<PutApiMovementsId200>(getPutApiMovementsIdUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(putApiMovementsIdBody)
   }
 );}
@@ -668,7 +572,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutApiMovementsIdMutationResult = NonNullable<Awaited<ReturnType<typeof putApiMovementsId>>>
     export type PutApiMovementsIdMutationBody = BodyType<PutApiMovementsIdBody>
     export type PutApiMovementsIdMutationError = ErrorType<PutApiMovementsId400 | PutApiMovementsId401 | PutApiMovementsId500>
-    export type PutApiMovementsIdMutationVariables = {id: string;data: BodyType<PutApiMovementsIdBody>}
+    export type PutApiMovementsIdMutationVariables = {
+/** ID del Movimiento */
+id: string;data: BodyType<PutApiMovementsIdBody>}
 
     /** Actualizar un movimiento existente por ID */
 export const usePutApiMovementsId = <TError = ErrorType<PutApiMovementsId400 | PutApiMovementsId401 | PutApiMovementsId500>,
@@ -681,36 +587,7 @@ export const usePutApiMovementsId = <TError = ErrorType<PutApiMovementsId400 | P
       > => {
       return useMutation(getPutApiMovementsIdMutationOptions(options), queryClient);
     }
-    export type deleteApiMovementsIdResponse200 = {
-  data: DeleteApiMovementsId200
-  status: 200
-}
-
-export type deleteApiMovementsIdResponse400 = {
-  data: DeleteApiMovementsId400
-  status: 400
-}
-
-export type deleteApiMovementsIdResponse401 = {
-  data: DeleteApiMovementsId401
-  status: 401
-}
-
-export type deleteApiMovementsIdResponse500 = {
-  data: DeleteApiMovementsId500
-  status: 500
-}
-
-export type deleteApiMovementsIdResponseSuccess = (deleteApiMovementsIdResponse200) & {
-  headers: Headers;
-};
-export type deleteApiMovementsIdResponseError = (deleteApiMovementsIdResponse400 | deleteApiMovementsIdResponse401 | deleteApiMovementsIdResponse500) & {
-  headers: Headers;
-};
-
-export type deleteApiMovementsIdResponse = (deleteApiMovementsIdResponseSuccess | deleteApiMovementsIdResponseError)
-
-export const getDeleteApiMovementsIdUrl = (id: string,) => {
+    export const getDeleteApiMovementsIdUrl = (id: string,) => {
 
 
 
@@ -720,10 +597,11 @@ export const getDeleteApiMovementsIdUrl = (id: string,) => {
 
 /**
  * Eliminar un movimiento por ID
+ * @param id ID del Movimiento
  */
-export const deleteApiMovementsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<deleteApiMovementsIdResponse> => {
+export const deleteApiMovementsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<DeleteApiMovementsId200> => {
 
-  return apiClient<deleteApiMovementsIdResponse>(getDeleteApiMovementsIdUrl(id),
+  return apiClient<DeleteApiMovementsId200>(getDeleteApiMovementsIdUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -768,7 +646,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteApiMovementsIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiMovementsId>>>
 
     export type DeleteApiMovementsIdMutationError = ErrorType<DeleteApiMovementsId400 | DeleteApiMovementsId401 | DeleteApiMovementsId500>
-    export type DeleteApiMovementsIdMutationVariables = {id: string}
+    export type DeleteApiMovementsIdMutationVariables = {
+/** ID del Movimiento */
+id: string}
 
     /** Eliminar un movimiento por ID */
 export const useDeleteApiMovementsId = <TError = ErrorType<DeleteApiMovementsId400 | DeleteApiMovementsId401 | DeleteApiMovementsId500>,

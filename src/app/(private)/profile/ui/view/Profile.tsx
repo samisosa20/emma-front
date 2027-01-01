@@ -63,7 +63,7 @@ export default function Profile(props: any) {
           <Controller
             name={"password"}
             control={control}
-            render={({ field: { value }, fieldState }) => (
+            render={({ fieldState }) => (
               <FormControl fieldState={fieldState} withLabel={true}>
                 <Input
                   type="password"
@@ -80,7 +80,7 @@ export default function Profile(props: any) {
           <Controller
             name={"badgeId"}
             control={control}
-            render={({ field: { onChange, onBlur, value }, fieldState }) => (
+            render={({ field: { onChange, value }, fieldState }) => (
               <FormControl fieldState={fieldState} withLabel={true}>
                 <Select
                   label="Moneda"
@@ -140,7 +140,7 @@ export default function Profile(props: any) {
           <Controller
             name={"email"}
             control={controlDestroy}
-            render={({ field: { onChange, onBlur, value }, fieldState }) => (
+            render={({ field: { onChange, value }, fieldState }) => (
               <FormControl fieldState={fieldState} withLabel={true}>
                 <Input
                   type="text"

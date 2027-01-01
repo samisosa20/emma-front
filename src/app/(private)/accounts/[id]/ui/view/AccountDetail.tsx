@@ -21,16 +21,16 @@ const AccountDetail = memo((props: any) => {
     handleSubmit,
     onSubmit,
     listEvents,
-    handleResetFilters,
+    handleResetFilters: _handleResetFilters,
     setPage,
     listMovements,
     meta,
     dataBalance,
   } = props;
   const router = useRouter();
-  const { Typography, Select, FormControl, Input, Button, AutoComplete } =
+  const { FormControl, Input, Button, AutoComplete } =
     useComponents();
-  const { Filters, ListMovementsDetail, MetricCard, CurrencyBadgeFlag } =
+  const { ListMovementsDetail, MetricCard, CurrencyBadgeFlag } =
     useComponentsLayout();
 
   return (
@@ -144,7 +144,6 @@ const AccountDetail = memo((props: any) => {
                   <FormControl
                     fieldState={fieldState}
                     withLabel={true}
-                    label="Categoría"
                   >
                     <Input
                       type="text"
@@ -164,7 +163,6 @@ const AccountDetail = memo((props: any) => {
                     <FormControl
                       fieldState={fieldState}
                       withLabel={true}
-                      label="Desde"
                     >
                       <Input
                         type="date"
@@ -182,7 +180,6 @@ const AccountDetail = memo((props: any) => {
                     <FormControl
                       fieldState={fieldState}
                       withLabel={true}
-                      label="Hasta"
                     >
                       <Input
                         type="date"

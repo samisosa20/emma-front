@@ -61,6 +61,26 @@ import type { ErrorType , BodyType } from '../../../lib/api-client/api-client';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -76,35 +96,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
-
-export type getApiCategoriesResponse200 = {
-  data: GetApiCategories200
-  status: 200
-}
-
-export type getApiCategoriesResponse400 = {
-  data: GetApiCategories400
-  status: 400
-}
-
-export type getApiCategoriesResponse401 = {
-  data: GetApiCategories401
-  status: 401
-}
-
-export type getApiCategoriesResponse500 = {
-  data: GetApiCategories500
-  status: 500
-}
-
-export type getApiCategoriesResponseSuccess = (getApiCategoriesResponse200) & {
-  headers: Headers;
-};
-export type getApiCategoriesResponseError = (getApiCategoriesResponse400 | getApiCategoriesResponse401 | getApiCategoriesResponse500) & {
-  headers: Headers;
-};
-
-export type getApiCategoriesResponse = (getApiCategoriesResponseSuccess | getApiCategoriesResponseError)
 
 export const getGetApiCategoriesUrl = (params?: GetApiCategoriesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -124,9 +115,9 @@ export const getGetApiCategoriesUrl = (params?: GetApiCategoriesParams,) => {
 /**
  * Listar todas las categorías con paginación
  */
-export const getApiCategories = async (params?: GetApiCategoriesParams, options?: Parameters<typeof apiClient>[1]): Promise<getApiCategoriesResponse> => {
+export const getApiCategories = async (params?: GetApiCategoriesParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiCategories200> => {
 
-  return apiClient<getApiCategoriesResponse>(getGetApiCategoriesUrl(params),
+  return apiClient<GetApiCategories200>(getGetApiCategoriesUrl(params),
   {
     ...options,
     method: 'GET'
@@ -140,9 +131,10 @@ export const getApiCategories = async (params?: GetApiCategoriesParams, options?
 
 
 export const getGetApiCategoriesQueryKey = (params?: GetApiCategoriesParams,) => {
-    return [
+    const queryKey = [
     `/api/categories/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiCategories>>, ErrorType<GetApiCategories400 | GetApiCategories401 | GetApiCategories500>>;
     }
 
 
@@ -161,7 +153,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiCategories>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiCategories>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategories>>, TError> }
 }
 
 export type GetApiCategoriesQueryResult = NonNullable<Awaited<ReturnType<typeof getApiCategories>>>
@@ -178,7 +170,7 @@ export function useGetApiCategories<TData = Awaited<ReturnType<typeof getApiCate
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategories>>, TError> }
 /** Listar todas las categorías con paginación */
 export function useGetApiCategories<TData = Awaited<ReturnType<typeof getApiCategories>>, TError = ErrorType<GetApiCategories400 | GetApiCategories401 | GetApiCategories500>>(
  params?: GetApiCategoriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiCategories>>, TError, TData>> & Pick<
@@ -189,21 +181,21 @@ export function useGetApiCategories<TData = Awaited<ReturnType<typeof getApiCate
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategories>>, TError> }
 /** Listar todas las categorías con paginación */
 export function useGetApiCategories<TData = Awaited<ReturnType<typeof getApiCategories>>, TError = ErrorType<GetApiCategories400 | GetApiCategories401 | GetApiCategories500>>(
  params?: GetApiCategoriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiCategories>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategories>>, TError> }
 /** Listar todas las categorías con paginación */
 export function useGetApiCategories<TData = Awaited<ReturnType<typeof getApiCategories>>, TError = ErrorType<GetApiCategories400 | GetApiCategories401 | GetApiCategories500>>(
  params?: GetApiCategoriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiCategories>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategories>>, TError> } {
 
   const queryOptions = getGetApiCategoriesQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategories>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -228,7 +220,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiCategories>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiCategories>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategories>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiCategoriesSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiCategories>>>
@@ -239,26 +231,26 @@ export type GetApiCategoriesSuspenseQueryError = ErrorType<GetApiCategories400 |
 export function useGetApiCategoriesSuspense<TData = Awaited<ReturnType<typeof getApiCategories>>, TError = ErrorType<GetApiCategories400 | GetApiCategories401 | GetApiCategories500>>(
  params: undefined |  GetApiCategoriesParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiCategories>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategories>>, TError> }
 /** Listar todas las categorías con paginación */
 export function useGetApiCategoriesSuspense<TData = Awaited<ReturnType<typeof getApiCategories>>, TError = ErrorType<GetApiCategories400 | GetApiCategories401 | GetApiCategories500>>(
  params?: GetApiCategoriesParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiCategories>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategories>>, TError> }
 /** Listar todas las categorías con paginación */
 export function useGetApiCategoriesSuspense<TData = Awaited<ReturnType<typeof getApiCategories>>, TError = ErrorType<GetApiCategories400 | GetApiCategories401 | GetApiCategories500>>(
  params?: GetApiCategoriesParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiCategories>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategories>>, TError> }
 /** Listar todas las categorías con paginación */
 export function useGetApiCategoriesSuspense<TData = Awaited<ReturnType<typeof getApiCategories>>, TError = ErrorType<GetApiCategories400 | GetApiCategories401 | GetApiCategories500>>(
  params?: GetApiCategoriesParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiCategories>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategories>>, TError> } {
 
   const queryOptions = getGetApiCategoriesSuspenseQueryOptions(params,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategories>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -267,35 +259,6 @@ export function useGetApiCategoriesSuspense<TData = Awaited<ReturnType<typeof ge
 
 
 
-
-export type postApiCategoriesResponse200 = {
-  data: PostApiCategories200
-  status: 200
-}
-
-export type postApiCategoriesResponse400 = {
-  data: PostApiCategories400
-  status: 400
-}
-
-export type postApiCategoriesResponse401 = {
-  data: PostApiCategories401
-  status: 401
-}
-
-export type postApiCategoriesResponse500 = {
-  data: PostApiCategories500
-  status: 500
-}
-
-export type postApiCategoriesResponseSuccess = (postApiCategoriesResponse200) & {
-  headers: Headers;
-};
-export type postApiCategoriesResponseError = (postApiCategoriesResponse400 | postApiCategoriesResponse401 | postApiCategoriesResponse500) & {
-  headers: Headers;
-};
-
-export type postApiCategoriesResponse = (postApiCategoriesResponseSuccess | postApiCategoriesResponseError)
 
 export const getPostApiCategoriesUrl = () => {
 
@@ -308,27 +271,13 @@ export const getPostApiCategoriesUrl = () => {
 /**
  * Crear una nueva categoría
  */
-export const postApiCategories = async (postApiCategoriesBody: PostApiCategoriesBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiCategoriesResponse> => {
+export const postApiCategories = async (postApiCategoriesBody: PostApiCategoriesBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiCategories200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiCategoriesResponse>(getPostApiCategoriesUrl(),
+  return apiClient<PostApiCategories200>(getPostApiCategoriesUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiCategoriesBody)
   }
 );}
@@ -382,36 +331,7 @@ export const usePostApiCategories = <TError = ErrorType<PostApiCategories400 | P
       > => {
       return useMutation(getPostApiCategoriesMutationOptions(options), queryClient);
     }
-    export type getApiCategoriesIdResponse200 = {
-  data: GetApiCategoriesId200
-  status: 200
-}
-
-export type getApiCategoriesIdResponse400 = {
-  data: GetApiCategoriesId400
-  status: 400
-}
-
-export type getApiCategoriesIdResponse401 = {
-  data: GetApiCategoriesId401
-  status: 401
-}
-
-export type getApiCategoriesIdResponse500 = {
-  data: GetApiCategoriesId500
-  status: 500
-}
-
-export type getApiCategoriesIdResponseSuccess = (getApiCategoriesIdResponse200) & {
-  headers: Headers;
-};
-export type getApiCategoriesIdResponseError = (getApiCategoriesIdResponse400 | getApiCategoriesIdResponse401 | getApiCategoriesIdResponse500) & {
-  headers: Headers;
-};
-
-export type getApiCategoriesIdResponse = (getApiCategoriesIdResponseSuccess | getApiCategoriesIdResponseError)
-
-export const getGetApiCategoriesIdUrl = (id: string,) => {
+    export const getGetApiCategoriesIdUrl = (id: string,) => {
 
 
 
@@ -421,10 +341,11 @@ export const getGetApiCategoriesIdUrl = (id: string,) => {
 
 /**
  * Obtener detalles de una categoría por ID
+ * @param id ID de la Categoría
  */
-export const getApiCategoriesId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<getApiCategoriesIdResponse> => {
+export const getApiCategoriesId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<GetApiCategoriesId200> => {
 
-  return apiClient<getApiCategoriesIdResponse>(getGetApiCategoriesIdUrl(id),
+  return apiClient<GetApiCategoriesId200>(getGetApiCategoriesIdUrl(id),
   {
     ...options,
     method: 'GET'
@@ -438,9 +359,10 @@ export const getApiCategoriesId = async (id: string, options?: Parameters<typeof
 
 
 export const getGetApiCategoriesIdQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/categories/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiCategoriesId>>, ErrorType<GetApiCategoriesId400 | GetApiCategoriesId401 | GetApiCategoriesId500>>;
     }
 
 
@@ -459,14 +381,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiCategoriesId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiCategoriesId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategoriesId>>, TError> }
 }
 
 export type GetApiCategoriesIdQueryResult = NonNullable<Awaited<ReturnType<typeof getApiCategoriesId>>>
 export type GetApiCategoriesIdQueryError = ErrorType<GetApiCategoriesId400 | GetApiCategoriesId401 | GetApiCategoriesId500>
 
 
-/** Obtener detalles de una categoría por ID */
+/**
+ * Obtener detalles de una categoría por ID
+ * @param id ID de la Categoría
+ */
 export function useGetApiCategoriesId<TData = Awaited<ReturnType<typeof getApiCategoriesId>>, TError = ErrorType<GetApiCategoriesId400 | GetApiCategoriesId401 | GetApiCategoriesId500>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiCategoriesId>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -476,8 +401,11 @@ export function useGetApiCategoriesId<TData = Awaited<ReturnType<typeof getApiCa
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de una categoría por ID */
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategoriesId>>, TError> }
+/**
+ * Obtener detalles de una categoría por ID
+ * @param id ID de la Categoría
+ */
 export function useGetApiCategoriesId<TData = Awaited<ReturnType<typeof getApiCategoriesId>>, TError = ErrorType<GetApiCategoriesId400 | GetApiCategoriesId401 | GetApiCategoriesId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiCategoriesId>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -487,21 +415,27 @@ export function useGetApiCategoriesId<TData = Awaited<ReturnType<typeof getApiCa
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de una categoría por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategoriesId>>, TError> }
+/**
+ * Obtener detalles de una categoría por ID
+ * @param id ID de la Categoría
+ */
 export function useGetApiCategoriesId<TData = Awaited<ReturnType<typeof getApiCategoriesId>>, TError = ErrorType<GetApiCategoriesId400 | GetApiCategoriesId401 | GetApiCategoriesId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiCategoriesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de una categoría por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategoriesId>>, TError> }
+/**
+ * Obtener detalles de una categoría por ID
+ * @param id ID de la Categoría
+ */
 export function useGetApiCategoriesId<TData = Awaited<ReturnType<typeof getApiCategoriesId>>, TError = ErrorType<GetApiCategoriesId400 | GetApiCategoriesId401 | GetApiCategoriesId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiCategoriesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategoriesId>>, TError> } {
 
   const queryOptions = getGetApiCategoriesIdQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategoriesId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -526,37 +460,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiCategoriesId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiCategoriesId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategoriesId>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiCategoriesIdSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiCategoriesId>>>
 export type GetApiCategoriesIdSuspenseQueryError = ErrorType<GetApiCategoriesId400 | GetApiCategoriesId401 | GetApiCategoriesId500>
 
 
-/** Obtener detalles de una categoría por ID */
+/**
+ * Obtener detalles de una categoría por ID
+ * @param id ID de la Categoría
+ */
 export function useGetApiCategoriesIdSuspense<TData = Awaited<ReturnType<typeof getApiCategoriesId>>, TError = ErrorType<GetApiCategoriesId400 | GetApiCategoriesId401 | GetApiCategoriesId500>>(
  id: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiCategoriesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de una categoría por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategoriesId>>, TError> }
+/**
+ * Obtener detalles de una categoría por ID
+ * @param id ID de la Categoría
+ */
 export function useGetApiCategoriesIdSuspense<TData = Awaited<ReturnType<typeof getApiCategoriesId>>, TError = ErrorType<GetApiCategoriesId400 | GetApiCategoriesId401 | GetApiCategoriesId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiCategoriesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de una categoría por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategoriesId>>, TError> }
+/**
+ * Obtener detalles de una categoría por ID
+ * @param id ID de la Categoría
+ */
 export function useGetApiCategoriesIdSuspense<TData = Awaited<ReturnType<typeof getApiCategoriesId>>, TError = ErrorType<GetApiCategoriesId400 | GetApiCategoriesId401 | GetApiCategoriesId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiCategoriesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de una categoría por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategoriesId>>, TError> }
+/**
+ * Obtener detalles de una categoría por ID
+ * @param id ID de la Categoría
+ */
 export function useGetApiCategoriesIdSuspense<TData = Awaited<ReturnType<typeof getApiCategoriesId>>, TError = ErrorType<GetApiCategoriesId400 | GetApiCategoriesId401 | GetApiCategoriesId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiCategoriesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategoriesId>>, TError> } {
 
   const queryOptions = getGetApiCategoriesIdSuspenseQueryOptions(id,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiCategoriesId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -565,35 +511,6 @@ export function useGetApiCategoriesIdSuspense<TData = Awaited<ReturnType<typeof 
 
 
 
-
-export type putApiCategoriesIdResponse200 = {
-  data: PutApiCategoriesId200
-  status: 200
-}
-
-export type putApiCategoriesIdResponse400 = {
-  data: PutApiCategoriesId400
-  status: 400
-}
-
-export type putApiCategoriesIdResponse401 = {
-  data: PutApiCategoriesId401
-  status: 401
-}
-
-export type putApiCategoriesIdResponse500 = {
-  data: PutApiCategoriesId500
-  status: 500
-}
-
-export type putApiCategoriesIdResponseSuccess = (putApiCategoriesIdResponse200) & {
-  headers: Headers;
-};
-export type putApiCategoriesIdResponseError = (putApiCategoriesIdResponse400 | putApiCategoriesIdResponse401 | putApiCategoriesIdResponse500) & {
-  headers: Headers;
-};
-
-export type putApiCategoriesIdResponse = (putApiCategoriesIdResponseSuccess | putApiCategoriesIdResponseError)
 
 export const getPutApiCategoriesIdUrl = (id: string,) => {
 
@@ -605,29 +522,16 @@ export const getPutApiCategoriesIdUrl = (id: string,) => {
 
 /**
  * Actualizar una categoría existente por ID
+ * @param id ID de la Categoría
  */
 export const putApiCategoriesId = async (id: string,
-    putApiCategoriesIdBody: PutApiCategoriesIdBody, options?: Parameters<typeof apiClient>[1]): Promise<putApiCategoriesIdResponse> => {
+    putApiCategoriesIdBody: PutApiCategoriesIdBody, options?: Parameters<typeof apiClient>[1]): Promise<PutApiCategoriesId200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<putApiCategoriesIdResponse>(getPutApiCategoriesIdUrl(id),
+  return apiClient<PutApiCategoriesId200>(getPutApiCategoriesIdUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(putApiCategoriesIdBody)
   }
 );}
@@ -668,7 +572,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutApiCategoriesIdMutationResult = NonNullable<Awaited<ReturnType<typeof putApiCategoriesId>>>
     export type PutApiCategoriesIdMutationBody = BodyType<PutApiCategoriesIdBody>
     export type PutApiCategoriesIdMutationError = ErrorType<PutApiCategoriesId400 | PutApiCategoriesId401 | PutApiCategoriesId500>
-    export type PutApiCategoriesIdMutationVariables = {id: string;data: BodyType<PutApiCategoriesIdBody>}
+    export type PutApiCategoriesIdMutationVariables = {
+/** ID de la Categoría */
+id: string;data: BodyType<PutApiCategoriesIdBody>}
 
     /** Actualizar una categoría existente por ID */
 export const usePutApiCategoriesId = <TError = ErrorType<PutApiCategoriesId400 | PutApiCategoriesId401 | PutApiCategoriesId500>,
@@ -681,36 +587,7 @@ export const usePutApiCategoriesId = <TError = ErrorType<PutApiCategoriesId400 |
       > => {
       return useMutation(getPutApiCategoriesIdMutationOptions(options), queryClient);
     }
-    export type deleteApiCategoriesIdResponse200 = {
-  data: DeleteApiCategoriesId200
-  status: 200
-}
-
-export type deleteApiCategoriesIdResponse400 = {
-  data: DeleteApiCategoriesId400
-  status: 400
-}
-
-export type deleteApiCategoriesIdResponse401 = {
-  data: DeleteApiCategoriesId401
-  status: 401
-}
-
-export type deleteApiCategoriesIdResponse500 = {
-  data: DeleteApiCategoriesId500
-  status: 500
-}
-
-export type deleteApiCategoriesIdResponseSuccess = (deleteApiCategoriesIdResponse200) & {
-  headers: Headers;
-};
-export type deleteApiCategoriesIdResponseError = (deleteApiCategoriesIdResponse400 | deleteApiCategoriesIdResponse401 | deleteApiCategoriesIdResponse500) & {
-  headers: Headers;
-};
-
-export type deleteApiCategoriesIdResponse = (deleteApiCategoriesIdResponseSuccess | deleteApiCategoriesIdResponseError)
-
-export const getDeleteApiCategoriesIdUrl = (id: string,) => {
+    export const getDeleteApiCategoriesIdUrl = (id: string,) => {
 
 
 
@@ -720,10 +597,11 @@ export const getDeleteApiCategoriesIdUrl = (id: string,) => {
 
 /**
  * Eliminar una categoría por ID
+ * @param id ID de la Categoría
  */
-export const deleteApiCategoriesId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<deleteApiCategoriesIdResponse> => {
+export const deleteApiCategoriesId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<DeleteApiCategoriesId200> => {
 
-  return apiClient<deleteApiCategoriesIdResponse>(getDeleteApiCategoriesIdUrl(id),
+  return apiClient<DeleteApiCategoriesId200>(getDeleteApiCategoriesIdUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -768,7 +646,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteApiCategoriesIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiCategoriesId>>>
 
     export type DeleteApiCategoriesIdMutationError = ErrorType<DeleteApiCategoriesId400 | DeleteApiCategoriesId401 | DeleteApiCategoriesId500>
-    export type DeleteApiCategoriesIdMutationVariables = {id: string}
+    export type DeleteApiCategoriesIdMutationVariables = {
+/** ID de la Categoría */
+id: string}
 
     /** Eliminar una categoría por ID */
 export const useDeleteApiCategoriesId = <TError = ErrorType<DeleteApiCategoriesId400 | DeleteApiCategoriesId401 | DeleteApiCategoriesId500>,

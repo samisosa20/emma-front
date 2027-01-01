@@ -51,6 +51,8 @@ const navigationSections = [
  * ⚡ Bolt Optimization: Use React.memo to prevent layout-level component re-renders during state updates.
  * 📊 Impact: Skips the header layout reconciliation on every page-level state update.
  */
+const CURRENT_YEAR = new Date().getFullYear();
+
 const Header = memo(function Header() {
   const { session } = useSession();
   const user = session?.user;
@@ -58,13 +60,15 @@ const Header = memo(function Header() {
   const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [prevPathname, setPrevPathname] = useState(pathname);
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
   // Close mobile drawer & profile dropdown whenever pathname changes
-  useEffect(() => {
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
     setIsMobileMenuOpen(false);
     setIsProfileMenuOpen(false);
-  }, [pathname]);
+  }
 
   // Close profile dropdown on click outside or Escape
   useEffect(() => {
@@ -376,7 +380,7 @@ const Header = memo(function Header() {
                 <span>Cerrar sesión</span>
               </button>
               <p className="text-xs text-slate-400 font-wf-body-regular text-center">
-                Fiona App © {new Date().getFullYear()}
+                Fiona App © {CURRENT_YEAR}
               </p>
             </div>
           </aside>

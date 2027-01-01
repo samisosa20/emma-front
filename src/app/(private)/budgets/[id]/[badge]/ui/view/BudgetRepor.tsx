@@ -26,7 +26,10 @@ export default function BudgetRepor(props: any) {
     if (!data || !Array.isArray(data)) {
       return { planned: 0, executed: 0, percentage: 0 };
     }
-    const planned = data.reduce((acc, b) => acc + (Number(b.planned) || 0), 0);
+    const planned = data.reduce(
+      (acc, b) => acc + Math.abs(Number(b.planned) || 0),
+      0,
+    );
     const executed = data.reduce(
       (acc, b) => acc + Math.abs(Number(b.executed) || 0),
       0,
@@ -166,7 +169,7 @@ export default function BudgetRepor(props: any) {
                     : "bg-wf-secondary"
               }`}
               style={{
-                width: `${Math.min(totals.percentage, 100)}%`,
+                width: `${Math.min(Math.max(totals.percentage, 0), 100)}%`,
               }}
             />
           </div>
@@ -182,8 +185,9 @@ export default function BudgetRepor(props: any) {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-wf-gutter">
         {filteredBudgets.map((budget: GetApiBudgets200Item) => {
           const planned = Number(budget.planned) || 0;
+          const plannedAbs = Math.abs(planned);
           const executed = Math.abs(Number(budget.executed) || 0);
-          const percentage = planned > 0 ? (executed / planned) * 100 : 0;
+          const percentage = plannedAbs > 0 ? (executed / plannedAbs) * 100 : 0;
           const isOverBudget = percentage > 100;
           const badge = budget.badge || firstBadge;
 
@@ -267,7 +271,7 @@ export default function BudgetRepor(props: any) {
                           : "bg-wf-secondary"
                     }`}
                     style={{
-                      width: `${Math.min(percentage, 100)}%`,
+                      width: `${Math.min(Math.max(percentage, 0), 100)}%`,
                     }}
                   />
                 </div>

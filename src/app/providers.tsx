@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "@/share/components/ThemeProvider";
 
@@ -23,7 +23,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
           .register("/sw.js")
-          .then((registration) => {
+          .then((_registration) => {
             //console.log('Service Worker registrado con éxito:', registration);
           })
           .catch((error) => {

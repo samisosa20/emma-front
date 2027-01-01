@@ -6,6 +6,9 @@
  * OpenAPI spec version: 1.0.0
  */
 
+/**
+ * @nullable
+ */
 export type GetApiMovements200ContentItemEvent = {
   id?: string;
   name?: string;
@@ -13,4 +16,4 @@ export type GetApiMovements200ContentItemEvent = {
   type?: string;
   createdAt?: string;
   updatedAt?: string;
-};
+} | null;

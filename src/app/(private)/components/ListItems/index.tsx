@@ -122,7 +122,9 @@ const ListModal = memo((props: ListItemsProps) => {
   const { Typography, TitleHelp, CategoryIcon } = useComponents();
 
   const handleSelectItem = async (id: string) => {
-    onClickModal && (await onClickModal(id));
+    if (onClickModal) {
+      await onClickModal(id);
+    }
   };
 
   const handleOnDrive = (type?: string) => {

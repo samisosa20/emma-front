@@ -1,13 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useMemo, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useParams } from "next/navigation";
 import { toast } from "react-toastify";
 
 import { accountSchema } from "@/share/validation";
 
-import { useUserStore } from "@/share/storage";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetApiAccountsId,
@@ -28,16 +27,26 @@ const useAccountCreate = () => {
   const { data: clientSession } = authClient.useSession();
   const session = (contextSession || clientSession) as any;
 
-  const [typeOptions, setTypeOptions] = useState<
-    { label: string; value: string }[]
-  >([]);
-  const [isDesactivate, setIsDesactivate] = useState(false);
-  const [currencyOptions, setCurrencyOptions] = useState<
-    { label: string; value: string }[]
-  >([]);
-  const [title, setTitle] = useState("Creacion de Cuentas");
+  const typeOptions = useMemo(
+    () =>
+      (session?.accountTypes || []).map((v: any) => ({
+        label: String(v.name),
+        value: String(v.id),
+      })),
+    [session?.accountTypes],
+  );
+  const [isDesactivateOverride, setIsDesactivate] = useState<boolean | null>(null);
+  const currencyOptions = useMemo(
+    () =>
+      (session?.badges || []).map((v: any) => ({
+        label: String(v.code),
+        value: String(v.id),
+      })),
+    [session?.badges],
+  );
+  const title = param.id ? "Edicion de Cuentas" : "Creacion de Cuentas";
 
-  const { handleSubmit, control, reset, watch } = useForm({
+  const { handleSubmit, control, reset } = useForm({
     resolver: zodResolver(accountSchema),
     defaultValues: {
       name: "",
@@ -50,7 +59,7 @@ const useAccountCreate = () => {
     },
   });
 
-  const watchType = watch("typeId");
+  const watchType = useWatch({ control, name: "typeId" });
 
   const mutation = usePostApiAccounts();
 
@@ -67,6 +76,8 @@ const useAccountCreate = () => {
       enabled: !!param?.id,
     },
   });
+
+  const isDesactivate = isDesactivateOverride ?? Boolean(data?.deletedAt);
 
   const onSubmit = (data: any) => {
     const formData = {
@@ -176,30 +187,6 @@ const useAccountCreate = () => {
   };
 
   useEffect(() => {
-    if (session?.user) {
-      setTypeOptions(
-        (session?.accountTypes || []).map((v: any) => {
-          return {
-            label: String(v.name),
-            value: String(v.id),
-          };
-        })
-      );
-      setCurrencyOptions(
-        (session?.badges || []).map((v: any) => {
-          return {
-            label: String(v.code),
-            value: String(v.id),
-          };
-        })
-      );
-    }
-    if (param.id) {
-      setTitle("Edicion de Cuentas");
-    }
-  }, [param.id, session]);
-
-  useEffect(() => {
     if (data) {
       reset({
         name: data?.name,
@@ -211,9 +198,8 @@ const useAccountCreate = () => {
         },
         initAmount: data?.initAmount?.toString(),
       });
-      setIsDesactivate(!!data?.deletedAt);
     }
-  }, [data]);
+  }, [data, reset]);
 
   const isSubmitting =
     mutation.isPending ||

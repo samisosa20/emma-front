@@ -43,7 +43,7 @@ export default function Register(props: any) {
             <Controller
               name={"name"}
               control={control}
-              render={({ field: { onChange, onBlur, value }, fieldState }) => (
+              render={({ field: { onChange, value }, fieldState }) => (
                 <FormControl fieldState={fieldState}>
                   <Input
                     type="text"
@@ -60,7 +60,7 @@ export default function Register(props: any) {
             <Controller
               name={"email"}
               control={control}
-              render={({ field: { onChange, onBlur, value }, fieldState }) => (
+              render={({ field: { onChange, value }, fieldState }) => (
                 <FormControl fieldState={fieldState}>
                   <Input
                     type="email"
@@ -77,7 +77,7 @@ export default function Register(props: any) {
             <Controller
               name={"password"}
               control={control}
-              render={({ field: { onChange, onBlur, value }, fieldState }) => (
+              render={({ field: { onChange, value }, fieldState }) => (
                 <FormControl fieldState={fieldState}>
                   <Input
                     type="password"
@@ -94,7 +94,7 @@ export default function Register(props: any) {
             <Controller
               name={"badge_id"}
               control={control}
-              render={({ field: { onChange, onBlur, value }, fieldState }) => (
+              render={({ field: { onChange, value }, fieldState }) => (
                 <FormControl fieldState={fieldState}>
                   <AutoComplete
                     placeholder="Divisa por defecto"

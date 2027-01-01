@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useParams } from "next/navigation";
@@ -26,13 +26,18 @@ export default function useInvestmentsCreateViewModel() {
 
   const { data: session } = authClient.useSession();
 
-  const [title, setTitle] = useState("Creacion de Inversiones");
-  const [listMovements, setListMovements] = useState<any>([]);
-  const [listAppretiations, setListAppretiations] = useState<any>([]);
-  const [currencyOptions, setCurrencyOptions] = useState<
-    { label: string; value: string }[]
-  >([]);
-  const [metrics, setMetrics] = useState<any>([]);
+  const title = param.id ? "Edicion de Inversiones" : "Creacion de Inversiones";
+  const currencyOptions = useMemo(
+    () =>
+      (session?.badges ?? []).map((v) => ({
+        label: String(v.code),
+        value: String(v.id),
+      })),
+    [session?.badges],
+  );
+  const [defaultDateAppreciation] = useState(
+    () => new Date().toISOString().split("T")[0],
+  );
   const [isOpen, setIsOpen] = useState(false);
   const [idAppretiation, setIdAppretiation] = useState<string>();
 
@@ -55,7 +60,7 @@ export default function useInvestmentsCreateViewModel() {
     resolver: zodResolver(investmentAppretiationSchema),
     defaultValues: {
       amount: "",
-      dateAppreciation: new Date().toISOString().split("T")[0],
+      dateAppreciation: defaultDateAppreciation,
     },
   });
 
@@ -203,7 +208,7 @@ export default function useInvestmentsCreateViewModel() {
     setIsOpen(!isOpen);
     resetAppre({
       amount: "",
-      dateAppreciation: new Date().toISOString().split("T")[0],
+      dateAppreciation: defaultDateAppreciation,
     });
     setIdAppretiation(undefined);
   };
@@ -215,28 +220,48 @@ export default function useInvestmentsCreateViewModel() {
     const getInfo = listAppretiations.filter((v: any) => v.id === id)[0];
     resetAppre({
       amount: getInfo.amount,
-      dateAppreciation: getInfo.dateAppreciation.split("T")[0],
+      dateAppreciation: getInfo.dateAppreciation?.split("T")[0] ?? "",
     });
   };
+
+  const listMovements = data?.movements ?? [];
+  const listAppretiations = data?.appreciations ?? [];
+  const metrics = useMemo(() => {
+    if (!data || Object.keys(data).length === 0) return [];
+    return [
+      {
+        title: "Saldo actual",
+        amount: data.endAmount,
+        flag: data.badge?.flag,
+        symbol: data.badge?.symbol,
+        code: data.badge?.code,
+      },
+      {
+        title: "Rendimientos Acu.",
+        amount: data.totalReturns,
+        flag: data.badge?.flag,
+        symbol: data.badge?.symbol,
+        code: data.badge?.code,
+      },
+      {
+        title: "Valorizacion",
+        amount: data.endAmount - data.totalWithdrawal,
+        flag: data.badge?.flag,
+        symbol: data.badge?.symbol,
+        code: data.badge?.code,
+      },
+      {
+        title: "Valorizacion + Rendimientos",
+        text: data.totalRate,
+      },
+    ];
+  }, [data]);
 
   useEffect(() => {
     if (param.id) {
       refetch();
     }
-    if (session?.badges) {
-      setCurrencyOptions(
-        session.badges.map((v) => {
-          return {
-            label: String(v.code),
-            value: String(v.id),
-          };
-        }),
-      );
-    }
-    if (param.id) {
-      setTitle("Edicion de Inversiones");
-    }
-  }, [session, param.id]);
+  }, [param.id, refetch]);
 
   useEffect(() => {
     if (!!data && Object.keys(data).length > 0) {
@@ -250,37 +275,8 @@ export default function useInvestmentsCreateViewModel() {
         },
         dateInvestment: data.dateInvestment.split("T")[0],
       });
-      setListMovements(data.movements);
-      setListAppretiations(data.appreciations);
-      setMetrics([
-        {
-          title: "Saldo actual",
-          amount: data.endAmount,
-          flag: data.badge?.flag,
-          symbol: data.badge?.symbol,
-          code: data.badge?.code,
-        },
-        {
-          title: "Rendimientos Acu.",
-          amount: data.totalReturns,
-          flag: data.badge?.flag,
-          symbol: data.badge?.symbol,
-          code: data.badge?.code,
-        },
-        {
-          title: "Valorizacion",
-          amount: data.endAmount - data.totalWithdrawal,
-          flag: data.badge?.flag,
-          symbol: data.badge?.symbol,
-          code: data.badge?.code,
-        },
-        {
-          title: "Valorizacion + Rendimientos",
-          text: data.totalRate,
-        },
-      ]);
     }
-  }, [data]);
+  }, [data, reset]);
 
   const isSubmitting = mutation.isPending || mutationEdit.isPending;
 

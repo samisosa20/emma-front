@@ -22,10 +22,11 @@ const Payments = memo((props: any) => {
    * Filter payments by category name or account name
    */
   const filteredPayments = useMemo(() => {
-    if (!data?.content) return [];
-    if (!search.trim()) return data.content;
+    const content = data?.content;
+    if (!content) return [];
+    if (!search.trim()) return content;
     const lowerSearch = search.toLowerCase().trim();
-    return data.content.filter((payment: any) =>
+    return content.filter((payment: any) =>
       payment.category?.name?.toLowerCase().includes(lowerSearch) ||
       payment.account?.name?.toLowerCase().includes(lowerSearch)
     );

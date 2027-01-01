@@ -136,7 +136,7 @@ export default function HeritagesCreate(props: any) {
             <Controller
               name={"badgeId"}
               control={control}
-              render={({ field: { onChange, onBlur, value }, fieldState }) => (
+              render={({ field: { onChange, value }, fieldState }) => (
                 <FormControl fieldState={fieldState} withLabel={false}>
                   <label className="font-wf-label-caps text-[12px] text-wf-on-surface-variant uppercase tracking-wider block mb-1">
                     Moneda

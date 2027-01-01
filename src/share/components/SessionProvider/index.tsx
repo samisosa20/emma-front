@@ -2,7 +2,15 @@
 
 import { createContext, useContext } from "react";
 
-interface SessionUser {
+export interface SessionLookupItem {
+  id: string;
+  name?: string;
+  code?: string;
+  symbol?: string | null;
+  flag?: string | null;
+}
+
+export interface SessionUser {
   id: string;
   createdAt: Date;
   updatedAt: Date;
@@ -10,9 +18,12 @@ interface SessionUser {
   emailVerified: boolean;
   name: string;
   image?: string | null | undefined;
+  isConfirmed?: boolean;
+  confirmedEmailAt?: Date | string | null;
+  badgeId?: string | null;
 }
 
-interface Session {
+export interface Session {
   user: SessionUser;
   session: {
     id: string;
@@ -24,6 +35,10 @@ interface Session {
     ipAddress?: string | null | undefined;
     userAgent?: string | null | undefined;
   };
+  periods?: SessionLookupItem[];
+  badges?: SessionLookupItem[];
+  accountTypes?: SessionLookupItem[];
+  groupCategories?: SessionLookupItem[];
 }
 
 interface SessionContextValue {

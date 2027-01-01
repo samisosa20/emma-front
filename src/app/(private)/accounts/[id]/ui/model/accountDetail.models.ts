@@ -18,7 +18,11 @@ const useAccount = () => {
   const [listMovements, setListMovement] = useState<
     GetApiMovements200ContentItem[]
   >([]);
-  const [filters, setFilters] = useState({
+  const [prevMovementsKey, setPrevMovementsKey] = useState<{
+    content: GetApiMovements200ContentItem[] | undefined;
+    page: number;
+  }>({ content: undefined, page: 1 });
+  const [, setFilters] = useState({
     event_id: null,
     start_date: null,
     end_date: null,
@@ -110,19 +114,18 @@ const useAccount = () => {
    * 🎯 Problem: Adding listMovements to dependencies caused an infinite loop.
    * 📊 Impact: Uses functional updates to append data without re-triggering the effect.
    */
-  useEffect(() => {
-    if (!dataMovements?.content) {
-      return;
-    }
-
-    setListMovement((prev) => {
-      const combinedUniqueMovements = new Set([
-        ...(page > 1 ? prev : []),
-        ...dataMovements.content,
-      ]);
-      return Array.from(combinedUniqueMovements);
-    });
-  }, [dataMovements?.content, page]);
+  if (
+    dataMovements?.content &&
+    (prevMovementsKey.content !== dataMovements.content ||
+      prevMovementsKey.page !== page)
+  ) {
+    setPrevMovementsKey({ content: dataMovements.content, page });
+    const combinedUniqueMovements = new Set([
+      ...(page > 1 ? listMovements : []),
+      ...dataMovements.content,
+    ]);
+    setListMovement(Array.from(combinedUniqueMovements));
+  }
 
   return {
     data,

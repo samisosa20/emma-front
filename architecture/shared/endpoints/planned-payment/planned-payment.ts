@@ -61,6 +61,26 @@ import type { ErrorType , BodyType } from '../../../lib/api-client/api-client';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -76,35 +96,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
-
-export type getApiPlannedPaymentsResponse200 = {
-  data: GetApiPlannedPayments200
-  status: 200
-}
-
-export type getApiPlannedPaymentsResponse400 = {
-  data: GetApiPlannedPayments400
-  status: 400
-}
-
-export type getApiPlannedPaymentsResponse401 = {
-  data: GetApiPlannedPayments401
-  status: 401
-}
-
-export type getApiPlannedPaymentsResponse500 = {
-  data: GetApiPlannedPayments500
-  status: 500
-}
-
-export type getApiPlannedPaymentsResponseSuccess = (getApiPlannedPaymentsResponse200) & {
-  headers: Headers;
-};
-export type getApiPlannedPaymentsResponseError = (getApiPlannedPaymentsResponse400 | getApiPlannedPaymentsResponse401 | getApiPlannedPaymentsResponse500) & {
-  headers: Headers;
-};
-
-export type getApiPlannedPaymentsResponse = (getApiPlannedPaymentsResponseSuccess | getApiPlannedPaymentsResponseError)
 
 export const getGetApiPlannedPaymentsUrl = (params?: GetApiPlannedPaymentsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -124,9 +115,9 @@ export const getGetApiPlannedPaymentsUrl = (params?: GetApiPlannedPaymentsParams
 /**
  * Listar todos los pagos planificados con paginación
  */
-export const getApiPlannedPayments = async (params?: GetApiPlannedPaymentsParams, options?: Parameters<typeof apiClient>[1]): Promise<getApiPlannedPaymentsResponse> => {
+export const getApiPlannedPayments = async (params?: GetApiPlannedPaymentsParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiPlannedPayments200> => {
 
-  return apiClient<getApiPlannedPaymentsResponse>(getGetApiPlannedPaymentsUrl(params),
+  return apiClient<GetApiPlannedPayments200>(getGetApiPlannedPaymentsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -140,9 +131,10 @@ export const getApiPlannedPayments = async (params?: GetApiPlannedPaymentsParams
 
 
 export const getGetApiPlannedPaymentsQueryKey = (params?: GetApiPlannedPaymentsParams,) => {
-    return [
+    const queryKey = [
     `/api/plannedPayments/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiPlannedPayments>>, ErrorType<GetApiPlannedPayments400 | GetApiPlannedPayments401 | GetApiPlannedPayments500>>;
     }
 
 
@@ -161,7 +153,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPayments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPayments>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPayments>>, TError> }
 }
 
 export type GetApiPlannedPaymentsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiPlannedPayments>>>
@@ -178,7 +170,7 @@ export function useGetApiPlannedPayments<TData = Awaited<ReturnType<typeof getAp
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPayments>>, TError> }
 /** Listar todos los pagos planificados con paginación */
 export function useGetApiPlannedPayments<TData = Awaited<ReturnType<typeof getApiPlannedPayments>>, TError = ErrorType<GetApiPlannedPayments400 | GetApiPlannedPayments401 | GetApiPlannedPayments500>>(
  params?: GetApiPlannedPaymentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPayments>>, TError, TData>> & Pick<
@@ -189,21 +181,21 @@ export function useGetApiPlannedPayments<TData = Awaited<ReturnType<typeof getAp
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPayments>>, TError> }
 /** Listar todos los pagos planificados con paginación */
 export function useGetApiPlannedPayments<TData = Awaited<ReturnType<typeof getApiPlannedPayments>>, TError = ErrorType<GetApiPlannedPayments400 | GetApiPlannedPayments401 | GetApiPlannedPayments500>>(
  params?: GetApiPlannedPaymentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPayments>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPayments>>, TError> }
 /** Listar todos los pagos planificados con paginación */
 export function useGetApiPlannedPayments<TData = Awaited<ReturnType<typeof getApiPlannedPayments>>, TError = ErrorType<GetApiPlannedPayments400 | GetApiPlannedPayments401 | GetApiPlannedPayments500>>(
  params?: GetApiPlannedPaymentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPayments>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPayments>>, TError> } {
 
   const queryOptions = getGetApiPlannedPaymentsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPayments>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -228,7 +220,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPayments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPayments>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPayments>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiPlannedPaymentsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiPlannedPayments>>>
@@ -239,26 +231,26 @@ export type GetApiPlannedPaymentsSuspenseQueryError = ErrorType<GetApiPlannedPay
 export function useGetApiPlannedPaymentsSuspense<TData = Awaited<ReturnType<typeof getApiPlannedPayments>>, TError = ErrorType<GetApiPlannedPayments400 | GetApiPlannedPayments401 | GetApiPlannedPayments500>>(
  params: undefined |  GetApiPlannedPaymentsParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPayments>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPayments>>, TError> }
 /** Listar todos los pagos planificados con paginación */
 export function useGetApiPlannedPaymentsSuspense<TData = Awaited<ReturnType<typeof getApiPlannedPayments>>, TError = ErrorType<GetApiPlannedPayments400 | GetApiPlannedPayments401 | GetApiPlannedPayments500>>(
  params?: GetApiPlannedPaymentsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPayments>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPayments>>, TError> }
 /** Listar todos los pagos planificados con paginación */
 export function useGetApiPlannedPaymentsSuspense<TData = Awaited<ReturnType<typeof getApiPlannedPayments>>, TError = ErrorType<GetApiPlannedPayments400 | GetApiPlannedPayments401 | GetApiPlannedPayments500>>(
  params?: GetApiPlannedPaymentsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPayments>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPayments>>, TError> }
 /** Listar todos los pagos planificados con paginación */
 export function useGetApiPlannedPaymentsSuspense<TData = Awaited<ReturnType<typeof getApiPlannedPayments>>, TError = ErrorType<GetApiPlannedPayments400 | GetApiPlannedPayments401 | GetApiPlannedPayments500>>(
  params?: GetApiPlannedPaymentsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPayments>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPayments>>, TError> } {
 
   const queryOptions = getGetApiPlannedPaymentsSuspenseQueryOptions(params,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPayments>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -267,35 +259,6 @@ export function useGetApiPlannedPaymentsSuspense<TData = Awaited<ReturnType<type
 
 
 
-
-export type postApiPlannedPaymentsResponse200 = {
-  data: PostApiPlannedPayments200
-  status: 200
-}
-
-export type postApiPlannedPaymentsResponse400 = {
-  data: PostApiPlannedPayments400
-  status: 400
-}
-
-export type postApiPlannedPaymentsResponse401 = {
-  data: PostApiPlannedPayments401
-  status: 401
-}
-
-export type postApiPlannedPaymentsResponse500 = {
-  data: PostApiPlannedPayments500
-  status: 500
-}
-
-export type postApiPlannedPaymentsResponseSuccess = (postApiPlannedPaymentsResponse200) & {
-  headers: Headers;
-};
-export type postApiPlannedPaymentsResponseError = (postApiPlannedPaymentsResponse400 | postApiPlannedPaymentsResponse401 | postApiPlannedPaymentsResponse500) & {
-  headers: Headers;
-};
-
-export type postApiPlannedPaymentsResponse = (postApiPlannedPaymentsResponseSuccess | postApiPlannedPaymentsResponseError)
 
 export const getPostApiPlannedPaymentsUrl = () => {
 
@@ -308,27 +271,13 @@ export const getPostApiPlannedPaymentsUrl = () => {
 /**
  * Crear un nuevo pago planificado
  */
-export const postApiPlannedPayments = async (postApiPlannedPaymentsBody: PostApiPlannedPaymentsBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiPlannedPaymentsResponse> => {
+export const postApiPlannedPayments = async (postApiPlannedPaymentsBody: PostApiPlannedPaymentsBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiPlannedPayments200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiPlannedPaymentsResponse>(getPostApiPlannedPaymentsUrl(),
+  return apiClient<PostApiPlannedPayments200>(getPostApiPlannedPaymentsUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiPlannedPaymentsBody)
   }
 );}
@@ -382,36 +331,7 @@ export const usePostApiPlannedPayments = <TError = ErrorType<PostApiPlannedPayme
       > => {
       return useMutation(getPostApiPlannedPaymentsMutationOptions(options), queryClient);
     }
-    export type getApiPlannedPaymentsIdResponse200 = {
-  data: GetApiPlannedPaymentsId200
-  status: 200
-}
-
-export type getApiPlannedPaymentsIdResponse400 = {
-  data: GetApiPlannedPaymentsId400
-  status: 400
-}
-
-export type getApiPlannedPaymentsIdResponse401 = {
-  data: GetApiPlannedPaymentsId401
-  status: 401
-}
-
-export type getApiPlannedPaymentsIdResponse500 = {
-  data: GetApiPlannedPaymentsId500
-  status: 500
-}
-
-export type getApiPlannedPaymentsIdResponseSuccess = (getApiPlannedPaymentsIdResponse200) & {
-  headers: Headers;
-};
-export type getApiPlannedPaymentsIdResponseError = (getApiPlannedPaymentsIdResponse400 | getApiPlannedPaymentsIdResponse401 | getApiPlannedPaymentsIdResponse500) & {
-  headers: Headers;
-};
-
-export type getApiPlannedPaymentsIdResponse = (getApiPlannedPaymentsIdResponseSuccess | getApiPlannedPaymentsIdResponseError)
-
-export const getGetApiPlannedPaymentsIdUrl = (id: string,) => {
+    export const getGetApiPlannedPaymentsIdUrl = (id: string,) => {
 
 
 
@@ -421,10 +341,11 @@ export const getGetApiPlannedPaymentsIdUrl = (id: string,) => {
 
 /**
  * Obtener detalles de un pago planificado por ID
+ * @param id ID del Pago Planificado
  */
-export const getApiPlannedPaymentsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<getApiPlannedPaymentsIdResponse> => {
+export const getApiPlannedPaymentsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<GetApiPlannedPaymentsId200> => {
 
-  return apiClient<getApiPlannedPaymentsIdResponse>(getGetApiPlannedPaymentsIdUrl(id),
+  return apiClient<GetApiPlannedPaymentsId200>(getGetApiPlannedPaymentsIdUrl(id),
   {
     ...options,
     method: 'GET'
@@ -438,9 +359,10 @@ export const getApiPlannedPaymentsId = async (id: string, options?: Parameters<t
 
 
 export const getGetApiPlannedPaymentsIdQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/plannedPayments/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, ErrorType<GetApiPlannedPaymentsId400 | GetApiPlannedPaymentsId401 | GetApiPlannedPaymentsId500>>;
     }
 
 
@@ -459,14 +381,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError> }
 }
 
 export type GetApiPlannedPaymentsIdQueryResult = NonNullable<Awaited<ReturnType<typeof getApiPlannedPaymentsId>>>
 export type GetApiPlannedPaymentsIdQueryError = ErrorType<GetApiPlannedPaymentsId400 | GetApiPlannedPaymentsId401 | GetApiPlannedPaymentsId500>
 
 
-/** Obtener detalles de un pago planificado por ID */
+/**
+ * Obtener detalles de un pago planificado por ID
+ * @param id ID del Pago Planificado
+ */
 export function useGetApiPlannedPaymentsId<TData = Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError = ErrorType<GetApiPlannedPaymentsId400 | GetApiPlannedPaymentsId401 | GetApiPlannedPaymentsId500>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -476,8 +401,11 @@ export function useGetApiPlannedPaymentsId<TData = Awaited<ReturnType<typeof get
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un pago planificado por ID */
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError> }
+/**
+ * Obtener detalles de un pago planificado por ID
+ * @param id ID del Pago Planificado
+ */
 export function useGetApiPlannedPaymentsId<TData = Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError = ErrorType<GetApiPlannedPaymentsId400 | GetApiPlannedPaymentsId401 | GetApiPlannedPaymentsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -487,21 +415,27 @@ export function useGetApiPlannedPaymentsId<TData = Awaited<ReturnType<typeof get
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un pago planificado por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError> }
+/**
+ * Obtener detalles de un pago planificado por ID
+ * @param id ID del Pago Planificado
+ */
 export function useGetApiPlannedPaymentsId<TData = Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError = ErrorType<GetApiPlannedPaymentsId400 | GetApiPlannedPaymentsId401 | GetApiPlannedPaymentsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un pago planificado por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError> }
+/**
+ * Obtener detalles de un pago planificado por ID
+ * @param id ID del Pago Planificado
+ */
 export function useGetApiPlannedPaymentsId<TData = Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError = ErrorType<GetApiPlannedPaymentsId400 | GetApiPlannedPaymentsId401 | GetApiPlannedPaymentsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError> } {
 
   const queryOptions = getGetApiPlannedPaymentsIdQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -526,37 +460,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiPlannedPaymentsIdSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiPlannedPaymentsId>>>
 export type GetApiPlannedPaymentsIdSuspenseQueryError = ErrorType<GetApiPlannedPaymentsId400 | GetApiPlannedPaymentsId401 | GetApiPlannedPaymentsId500>
 
 
-/** Obtener detalles de un pago planificado por ID */
+/**
+ * Obtener detalles de un pago planificado por ID
+ * @param id ID del Pago Planificado
+ */
 export function useGetApiPlannedPaymentsIdSuspense<TData = Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError = ErrorType<GetApiPlannedPaymentsId400 | GetApiPlannedPaymentsId401 | GetApiPlannedPaymentsId500>>(
  id: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un pago planificado por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError> }
+/**
+ * Obtener detalles de un pago planificado por ID
+ * @param id ID del Pago Planificado
+ */
 export function useGetApiPlannedPaymentsIdSuspense<TData = Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError = ErrorType<GetApiPlannedPaymentsId400 | GetApiPlannedPaymentsId401 | GetApiPlannedPaymentsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un pago planificado por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError> }
+/**
+ * Obtener detalles de un pago planificado por ID
+ * @param id ID del Pago Planificado
+ */
 export function useGetApiPlannedPaymentsIdSuspense<TData = Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError = ErrorType<GetApiPlannedPaymentsId400 | GetApiPlannedPaymentsId401 | GetApiPlannedPaymentsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un pago planificado por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError> }
+/**
+ * Obtener detalles de un pago planificado por ID
+ * @param id ID del Pago Planificado
+ */
 export function useGetApiPlannedPaymentsIdSuspense<TData = Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError = ErrorType<GetApiPlannedPaymentsId400 | GetApiPlannedPaymentsId401 | GetApiPlannedPaymentsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError> } {
 
   const queryOptions = getGetApiPlannedPaymentsIdSuspenseQueryOptions(id,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPlannedPaymentsId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -565,35 +511,6 @@ export function useGetApiPlannedPaymentsIdSuspense<TData = Awaited<ReturnType<ty
 
 
 
-
-export type putApiPlannedPaymentsIdResponse200 = {
-  data: PutApiPlannedPaymentsId200
-  status: 200
-}
-
-export type putApiPlannedPaymentsIdResponse400 = {
-  data: PutApiPlannedPaymentsId400
-  status: 400
-}
-
-export type putApiPlannedPaymentsIdResponse401 = {
-  data: PutApiPlannedPaymentsId401
-  status: 401
-}
-
-export type putApiPlannedPaymentsIdResponse500 = {
-  data: PutApiPlannedPaymentsId500
-  status: 500
-}
-
-export type putApiPlannedPaymentsIdResponseSuccess = (putApiPlannedPaymentsIdResponse200) & {
-  headers: Headers;
-};
-export type putApiPlannedPaymentsIdResponseError = (putApiPlannedPaymentsIdResponse400 | putApiPlannedPaymentsIdResponse401 | putApiPlannedPaymentsIdResponse500) & {
-  headers: Headers;
-};
-
-export type putApiPlannedPaymentsIdResponse = (putApiPlannedPaymentsIdResponseSuccess | putApiPlannedPaymentsIdResponseError)
 
 export const getPutApiPlannedPaymentsIdUrl = (id: string,) => {
 
@@ -605,29 +522,16 @@ export const getPutApiPlannedPaymentsIdUrl = (id: string,) => {
 
 /**
  * Actualizar un pago planificado existente por ID
+ * @param id ID del Pago Planificado
  */
 export const putApiPlannedPaymentsId = async (id: string,
-    putApiPlannedPaymentsIdBody: PutApiPlannedPaymentsIdBody, options?: Parameters<typeof apiClient>[1]): Promise<putApiPlannedPaymentsIdResponse> => {
+    putApiPlannedPaymentsIdBody: PutApiPlannedPaymentsIdBody, options?: Parameters<typeof apiClient>[1]): Promise<PutApiPlannedPaymentsId200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<putApiPlannedPaymentsIdResponse>(getPutApiPlannedPaymentsIdUrl(id),
+  return apiClient<PutApiPlannedPaymentsId200>(getPutApiPlannedPaymentsIdUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(putApiPlannedPaymentsIdBody)
   }
 );}
@@ -668,7 +572,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutApiPlannedPaymentsIdMutationResult = NonNullable<Awaited<ReturnType<typeof putApiPlannedPaymentsId>>>
     export type PutApiPlannedPaymentsIdMutationBody = BodyType<PutApiPlannedPaymentsIdBody>
     export type PutApiPlannedPaymentsIdMutationError = ErrorType<PutApiPlannedPaymentsId400 | PutApiPlannedPaymentsId401 | PutApiPlannedPaymentsId500>
-    export type PutApiPlannedPaymentsIdMutationVariables = {id: string;data: BodyType<PutApiPlannedPaymentsIdBody>}
+    export type PutApiPlannedPaymentsIdMutationVariables = {
+/** ID del Pago Planificado */
+id: string;data: BodyType<PutApiPlannedPaymentsIdBody>}
 
     /** Actualizar un pago planificado existente por ID */
 export const usePutApiPlannedPaymentsId = <TError = ErrorType<PutApiPlannedPaymentsId400 | PutApiPlannedPaymentsId401 | PutApiPlannedPaymentsId500>,
@@ -681,36 +587,7 @@ export const usePutApiPlannedPaymentsId = <TError = ErrorType<PutApiPlannedPayme
       > => {
       return useMutation(getPutApiPlannedPaymentsIdMutationOptions(options), queryClient);
     }
-    export type deleteApiPlannedPaymentsIdResponse200 = {
-  data: DeleteApiPlannedPaymentsId200
-  status: 200
-}
-
-export type deleteApiPlannedPaymentsIdResponse400 = {
-  data: DeleteApiPlannedPaymentsId400
-  status: 400
-}
-
-export type deleteApiPlannedPaymentsIdResponse401 = {
-  data: DeleteApiPlannedPaymentsId401
-  status: 401
-}
-
-export type deleteApiPlannedPaymentsIdResponse500 = {
-  data: DeleteApiPlannedPaymentsId500
-  status: 500
-}
-
-export type deleteApiPlannedPaymentsIdResponseSuccess = (deleteApiPlannedPaymentsIdResponse200) & {
-  headers: Headers;
-};
-export type deleteApiPlannedPaymentsIdResponseError = (deleteApiPlannedPaymentsIdResponse400 | deleteApiPlannedPaymentsIdResponse401 | deleteApiPlannedPaymentsIdResponse500) & {
-  headers: Headers;
-};
-
-export type deleteApiPlannedPaymentsIdResponse = (deleteApiPlannedPaymentsIdResponseSuccess | deleteApiPlannedPaymentsIdResponseError)
-
-export const getDeleteApiPlannedPaymentsIdUrl = (id: string,) => {
+    export const getDeleteApiPlannedPaymentsIdUrl = (id: string,) => {
 
 
 
@@ -720,10 +597,11 @@ export const getDeleteApiPlannedPaymentsIdUrl = (id: string,) => {
 
 /**
  * Eliminar un pago planificado por ID
+ * @param id ID del Pago Planificado
  */
-export const deleteApiPlannedPaymentsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<deleteApiPlannedPaymentsIdResponse> => {
+export const deleteApiPlannedPaymentsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<DeleteApiPlannedPaymentsId200> => {
 
-  return apiClient<deleteApiPlannedPaymentsIdResponse>(getDeleteApiPlannedPaymentsIdUrl(id),
+  return apiClient<DeleteApiPlannedPaymentsId200>(getDeleteApiPlannedPaymentsIdUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -768,7 +646,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteApiPlannedPaymentsIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiPlannedPaymentsId>>>
 
     export type DeleteApiPlannedPaymentsIdMutationError = ErrorType<DeleteApiPlannedPaymentsId400 | DeleteApiPlannedPaymentsId401 | DeleteApiPlannedPaymentsId500>
-    export type DeleteApiPlannedPaymentsIdMutationVariables = {id: string}
+    export type DeleteApiPlannedPaymentsIdMutationVariables = {
+/** ID del Pago Planificado */
+id: string}
 
     /** Eliminar un pago planificado por ID */
 export const useDeleteApiPlannedPaymentsId = <TError = ErrorType<DeleteApiPlannedPaymentsId400 | DeleteApiPlannedPaymentsId401 | DeleteApiPlannedPaymentsId500>,

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useParams } from "next/navigation";
@@ -16,7 +16,6 @@ import { useGetApiAccounts } from "@@@/endpoints/account/account";
 import { useGetApiCategories } from "@@@/endpoints/category/category";
 import { useGetApiInvestments } from "@@@/endpoints/investment/investment";
 import { useSession } from "@/share/components/SessionProvider";
-import { GetApiPlannedPaymentsId200 } from "@@@/domain/models";
 
 export default function usePaymentsCreateViewModel() {
   const router = useRouter();
@@ -25,10 +24,7 @@ export default function usePaymentsCreateViewModel() {
   const { session } = useSession();
   const user = session?.user;
 
-  const [title, setTitle] = useState("Creacion de Pagos");
-  const [listAccounts, setListAccounts] = useState<any>([]);
-  const [listCategories, setListCategories] = useState<any>([]);
-  const [listInvestments, setListInvestments] = useState<any>([]);
+  const title = param.id ? "Edicion de Pagos" : "Creacion de Pagos";
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { handleSubmit, control, reset, watch, formState: { errors } } = useForm({
@@ -61,13 +57,13 @@ export default function usePaymentsCreateViewModel() {
     }
   );
 
-  const { data: dataListAccounts, isError: isErrorAccount } =
+  const { data: dataListAccounts } =
     useGetApiAccounts();
 
-  const { data: dataListCategories, isError: isErrorCategory } =
+  const { data: dataListCategories } =
     useGetApiCategories();
 
-  const { data: dataListInvestments, isError: isErrorInvestments } =
+  const { data: dataListInvestments } =
     useGetApiInvestments();
 
   const onSubmit = (data: any) => {
@@ -93,7 +89,7 @@ export default function usePaymentsCreateViewModel() {
             id: String(param.id),
           },
           {
-            onSuccess: (data) => {
+            onSuccess: (_data) => {
               toast.success("Pago editado correctamente");
               router.back();
             },
@@ -109,7 +105,7 @@ export default function usePaymentsCreateViewModel() {
             data: formData,
           },
           {
-            onSuccess: (data) => {
+            onSuccess: (_data) => {
               toast.success("Pago creado correctamente");
               router.back();
             },
@@ -132,7 +128,7 @@ export default function usePaymentsCreateViewModel() {
     mutationDelete.mutate(
       { id: String(param.id) },
       {
-        onSuccess: (data) => {
+        onSuccess: (_data) => {
           toast.success("Pago eliminado correctamente");
           router.back();
         },
@@ -147,10 +143,8 @@ export default function usePaymentsCreateViewModel() {
   useEffect(() => {
     if (!user) {
       router.push("/login");
-    } else if (param.id) {
-      setTitle("Edicion de Pagos");
     }
-  }, [user, param.id, router]);
+  }, [user, router]);
 
   useEffect(() => {
     if (data) {
@@ -182,51 +176,45 @@ export default function usePaymentsCreateViewModel() {
         specificDay: paymentData.specificDay,
       });
     }
-  }, [data]);
+  }, [data, reset]);
 
-  useEffect(() => {
-    if (dataListAccounts && dataListAccounts.content) {
-      setListAccounts(
-        dataListAccounts.content
-          .filter((v) => !v.deletedAt)
-          .map((account) => {
-            return {
+  const listAccounts = useMemo(
+    () =>
+      dataListAccounts?.content
+        ? dataListAccounts.content
+            .filter((v) => !v.deletedAt)
+            .map((account) => ({
               label: account.name + " - " + account.badge?.code,
               value: account.id,
               badgeId: account.badge.id,
-            };
-          })
-      );
-    }
-  }, [dataListAccounts]);
+            }))
+        : [],
+    [dataListAccounts],
+  );
 
-  useEffect(() => {
-    if (dataListCategories && Array.isArray(dataListCategories.content)) {
-      setListCategories(
-        dataListCategories.content.map((category) => {
-          return {
+  const listCategories = useMemo(
+    () =>
+      dataListCategories && Array.isArray(dataListCategories.content)
+        ? dataListCategories.content.map((category) => ({
             label: category.name,
             value: category.id,
             icon: category.icon,
             color: category.color,
-          };
-        })
-      );
-    }
-  }, [dataListCategories]);
+          }))
+        : [],
+    [dataListCategories],
+  );
 
-  useEffect(() => {
-    if (dataListInvestments && Array.isArray(dataListInvestments.content)) {
-      setListInvestments(
-        dataListInvestments.content.map((investment) => {
-          return {
+  const listInvestments = useMemo(
+    () =>
+      dataListInvestments && Array.isArray(dataListInvestments.content)
+        ? dataListInvestments.content.map((investment) => ({
             label: `${investment.name}${investment.badge?.code ? ` (${investment.badge.code})` : ""}`,
             value: investment.id,
-          };
-        })
-      );
-    }
-  }, [dataListInvestments]);
+          }))
+        : [],
+    [dataListInvestments],
+  );
 
   return {
     handleSubmit,

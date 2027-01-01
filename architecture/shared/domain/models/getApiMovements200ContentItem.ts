@@ -17,9 +17,11 @@ export type GetApiMovements200ContentItem = {
   datePurchase: string;
   category: GetApiMovements200ContentItemCategory;
   account: GetApiMovements200ContentItemAccount;
-  event: GetApiMovements200ContentItemEvent;
+  /** @nullable */
+  event?: GetApiMovements200ContentItemEvent;
   addWithdrawal: boolean;
-  investment: GetApiMovements200ContentItemInvestment;
+  /** @nullable */
+  investment?: GetApiMovements200ContentItemInvestment;
   userId: string;
   createdAt: string;
   updatedAt: string;

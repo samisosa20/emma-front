@@ -22,7 +22,7 @@ export type GetApiPlannedPaymentsId200 = {
   account: GetApiPlannedPaymentsId200Account;
   category: GetApiPlannedPaymentsId200Category;
   /** @nullable */
-  investment?: GetApiPlannedPaymentsId200Investment | null;
+  investment?: GetApiPlannedPaymentsId200Investment;
   userId: string;
   createdAt: string;
   updatedAt: string;

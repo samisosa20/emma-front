@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "react-toastify";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useParams } from "next/navigation";
@@ -25,7 +25,7 @@ export interface MovementOption {
   value: string | number;
   icon?: string;
   color?: string;
-  badgeId?: number;
+  badgeId?: string | number;
   badgeCode?: string;
 }
 
@@ -45,17 +45,19 @@ export default function useMovementsViewModel() {
   );
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [defaultDatePurchase] = useState(() =>
+    getDateString(new Date().toISOString()),
+  );
 
   const {
     handleSubmit,
     control,
     reset,
-    watch,
-    formState: { errors },
+    formState: { errors: _errors },
   } = useForm({
     resolver: zodResolver(movementSchema),
     defaultValues: {
-      datePurchase: getDateString(new Date().toISOString()),
+      datePurchase: defaultDatePurchase,
       type: "-1",
       account: undefined,
       accountEnd: undefined,
@@ -69,10 +71,10 @@ export default function useMovementsViewModel() {
     },
   });
 
-  const typeWatch = watch("type");
-  const accountEndWatch = watch("accountEnd");
-  const accountWatch = watch("account");
-  const investmentWatch = watch("investment");
+  const typeWatch = useWatch({ control, name: "type" });
+  const accountEndWatch = useWatch({ control, name: "accountEnd" });
+  const accountWatch = useWatch({ control, name: "account" });
+  const investmentWatch = useWatch({ control, name: "investment" });
 
   const { data: detalMovement } = useGetApiMovementsId(String(param.id), {
     query: {
@@ -248,7 +250,7 @@ export default function useMovementsViewModel() {
     ) {
       router.push("/login");
     }
-  }, [isErrorAccount, isErrorCategory, isErrorEvents, isErrorInvestments]);
+  }, [isErrorAccount, isErrorCategory, isErrorEvents, isErrorInvestments, router]);
 
   useEffect(() => {
     if (detalMovement?.id) {
@@ -333,7 +335,7 @@ export default function useMovementsViewModel() {
         }),
       });
     }
-  }, [detalMovement]);
+  }, [detalMovement, reset]);
 
   return {
     handleSubmit,

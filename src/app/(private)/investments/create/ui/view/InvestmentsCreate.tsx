@@ -19,7 +19,7 @@ import { getCurrencyFormatter, longDateFormatter } from "@/share/helpers";
 
 export default function InvestmentsCreate(props: any) {
   const router = useRouter();
-  const { Typography, Button, Input, FormControl, AutoComplete, Modal } =
+  const { FormControl, AutoComplete, Modal } =
     useComponents();
 
   const { Cards } = useComponentsLayout();
@@ -322,7 +322,7 @@ export default function InvestmentsCreate(props: any) {
                         borderRadius: "12px",
                         border: "none",
                         boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-                        backdropBlur: "4px",
+                        backdropFilter: "blur(4px)",
                       }}
                       formatter={(value: any) => [
                         getCurrencyFormatter(data?.badge?.code, Number(value)),

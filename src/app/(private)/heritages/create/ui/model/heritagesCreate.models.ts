@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useParams } from "next/navigation";
@@ -22,10 +22,16 @@ export default function useHeritagesCreateViewModel() {
   const queryClient = useQueryClient();
   const { data: session } = authClient.useSession();
 
-  const [title, setTitle] = useState("Creacion de Patrimonio");
-  const [currencyOptions, setCurrencyOptions] = useState<
-    { label: string; value: string }[]
-  >([]);
+  const title = param?.id ? "Edicion de Patrimonio" : "Creacion de Patrimonio";
+  const currencyOptions = useMemo(
+    () =>
+      (session?.badges ?? []).map((v) => ({
+        label: String(v.code),
+        value: String(v.id),
+      })),
+    [session?.badges],
+  );
+  const [currentYear] = useState(() => new Date().getFullYear());
 
   const { handleSubmit, control, reset } = useForm({
     resolver: zodResolver(heritageSchema),
@@ -34,7 +40,7 @@ export default function useHeritagesCreateViewModel() {
       comercialAmount: "0",
       legalAmount: "0",
       badgeId: undefined,
-      year: new Date().getFullYear(),
+      year: currentYear,
     },
   });
 
@@ -112,25 +118,6 @@ export default function useHeritagesCreateViewModel() {
   };
 
   useEffect(() => {
-    if (param?.id) {
-      refetch();
-    }
-    if (session?.badges) {
-      setCurrencyOptions(
-        session.badges.map((v) => {
-          return {
-            label: String(v.code),
-            value: String(v.id),
-          };
-        }),
-      );
-    }
-    if (param?.id) {
-      setTitle("Edicion de Patrimonio");
-    }
-  }, [session, param?.id, refetch]);
-
-  useEffect(() => {
     if (data && Object.keys(data).length > 0) {
       reset({
         name: data.name,
@@ -139,10 +126,10 @@ export default function useHeritagesCreateViewModel() {
         badgeId: data.badge
           ? { label: data.badge.code, value: data.badge.id }
           : undefined,
-        year: data.year ?? new Date().getFullYear(),
+        year: data.year ?? currentYear,
       });
     }
-  }, [data]);
+  }, [data, reset, currentYear]);
 
   const isSubmitting = mutation.isPending || mutationEdit.isPending;
 

@@ -22,7 +22,7 @@ type UserStore = {
 
 export const useUserStore = create<UserStore>()(
   persist(
-    (set, get) => ({
+    (set, _get) => ({
       user: {},
       groupsCategory: [],
       periods: [],

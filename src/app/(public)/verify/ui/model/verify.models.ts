@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
@@ -45,13 +45,15 @@ export default function useVerify() {
     },
   });
 
+  const { mutate } = mutation;
+
   useEffect(() => {
     if (!id || !hash || !expires || !signature) {
       router.push("/login");
     } else {
-      mutation.mutate();
+      mutate();
     }
-  }, []);
+  }, [id, hash, expires, signature, router, mutate]);
 
   return {};
 }

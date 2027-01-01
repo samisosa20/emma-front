@@ -20,9 +20,14 @@ import { authClient } from "@/share/lib/auth-client";
 export default function useDashboardViewModel() {
   const router = useRouter();
   const { data: session } = authClient.useSession();
-  const [currencyOptions, setCurrencyOptions] = useState<
-    { label: string; value: string }[]
-  >([]);
+  const currencyOptions = useMemo(
+    () =>
+      (session?.badges ?? []).map((v) => ({
+        label: String(v.code),
+        value: String(v.id),
+      })),
+    [session?.badges],
+  );
   const [typeReport, setTypeReport] = useState<"expensive" | "income">(
     "expensive"
   );
@@ -30,7 +35,7 @@ export default function useDashboardViewModel() {
     "monthly" | "daily" | "weekly" | "yearly"
   >("monthly");
   const [listMovements, setListMovements] = useState<any[]>([]);
-  const [historyBalance, setHistoryBalance] = useState<any>({
+  const [, setHistoryBalance] = useState<any>({
     current: [],
     lastYear: [],
     previousPeriod: [],
@@ -41,15 +46,18 @@ export default function useDashboardViewModel() {
     year?: number;
     datePurchase?: string | null;
     weekNumber?: number | null;
-  }>({
-    month: new Date().getMonth() + 1,
-    year: new Date().getFullYear(),
-    datePurchase: null,
-    weekNumber: getISOWeek(new Date()),
-    badgeId: undefined,
+  }>(() => {
+    const now = new Date();
+    return {
+      month: now.getMonth() + 1,
+      year: now.getFullYear(),
+      datePurchase: null,
+      weekNumber: getISOWeek(now),
+      badgeId: undefined,
+    };
   });
-  const [monthIndex, setMonthIndex] = useState(new Date().getMonth());
-  const [selectedWeek, setSelectedWeek] = useState<number | null>(
+  const [monthIndex, setMonthIndex] = useState(() => new Date().getMonth());
+  const [selectedWeek, setSelectedWeek] = useState<number | null>(() =>
     getISOWeek(new Date())
   );
   const [isOpen, setIsOpen] = useState(false);
@@ -98,10 +106,19 @@ export default function useDashboardViewModel() {
     },
   ], []);
 
-  const { handleSubmit, control, setValue, getValues } = useForm({
+  const [{ defaultStartDate, defaultEndDate }] = useState(() => {
+    const now = new Date();
+    return { defaultStartDate: now, defaultEndDate: now };
+  });
+
+  const { handleSubmit, control, setValue, getValues } = useForm<{
+    endDate: Date;
+    startDate: Date;
+    badgeId: { label?: string; value?: string | number };
+  }>({
     defaultValues: {
-      endDate: new Date(),
-      startDate: new Date(),
+      endDate: defaultEndDate,
+      startDate: defaultStartDate,
       badgeId: {},
     },
   });
@@ -115,7 +132,7 @@ export default function useDashboardViewModel() {
         year: filters.year,
       }),
       ...(periodReport === "yearly" && { year: filters.year }),
-      ...(periodReport === "weekly" && {
+      ...(periodReport === "weekly" && filters.weekNumber != null && {
         weekNumber: filters.weekNumber,
         year: filters.year,
       }),
@@ -155,12 +172,11 @@ export default function useDashboardViewModel() {
   );
 
   const { startDateStr, endDateStr } = useMemo(() => {
-    const today = new Date();
     return {
-      startDateStr: format(startOfMonth(today), "yyyy-MM-dd"),
-      endDateStr: format(endOfMonth(today), "yyyy-MM-dd"),
+      startDateStr: format(startOfMonth(defaultStartDate), "yyyy-MM-dd"),
+      endDateStr: format(endOfMonth(defaultStartDate), "yyyy-MM-dd"),
     };
-  }, []);
+  }, [defaultStartDate]);
 
   // Llama a la API con las fechas formateadas en paralelo con el resto de reportes
   const { data: rawDataHistory } = useGetApiReportsHistory({
@@ -223,7 +239,7 @@ export default function useDashboardViewModel() {
         year: filters.year,
       }),
       ...(periodReport === "yearly" && { year: filters.year }),
-      ...(periodReport === "weekly" && {
+      ...(periodReport === "weekly" && filters.weekNumber != null && {
         weekNumber: filters.weekNumber,
         year: filters.year,
       }),
@@ -267,16 +283,8 @@ export default function useDashboardViewModel() {
 
   useEffect(() => {
     if (session?.user) {
-      const badges = session?.badges;
-      setCurrencyOptions(
-        badges?.map((v) => {
-          return {
-            label: String(v.code),
-            value: String(v.id),
-          };
-        })
-      );
-      const badgePreselect = badges.find((v: any) => v.id == session.user.badgeId);
+      const badges = session?.badges ?? [];
+      const badgePreselect = badges.find((v) => v.id == session.user.badgeId);
       setValue("badgeId", {
         label: badgePreselect?.code,
         value: badgePreselect?.id,
@@ -285,7 +293,7 @@ export default function useDashboardViewModel() {
         driverWelcome();
       }
     }
-  }, []);
+  }, [session?.user, session?.badges, setValue]);
 
   return {
     data,

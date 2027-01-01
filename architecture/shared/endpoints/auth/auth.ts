@@ -72,6 +72,26 @@ import type { ErrorType , BodyType } from '../../../lib/api-client/api-client';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -88,35 +108,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export type postApiAuthLoginResponse200 = {
-  data: PostApiAuthLogin200
-  status: 200
-}
-
-export type postApiAuthLoginResponse400 = {
-  data: PostApiAuthLogin400
-  status: 400
-}
-
-export type postApiAuthLoginResponse401 = {
-  data: PostApiAuthLogin401
-  status: 401
-}
-
-export type postApiAuthLoginResponse500 = {
-  data: PostApiAuthLogin500
-  status: 500
-}
-
-export type postApiAuthLoginResponseSuccess = (postApiAuthLoginResponse200) & {
-  headers: Headers;
-};
-export type postApiAuthLoginResponseError = (postApiAuthLoginResponse400 | postApiAuthLoginResponse401 | postApiAuthLoginResponse500) & {
-  headers: Headers;
-};
-
-export type postApiAuthLoginResponse = (postApiAuthLoginResponseSuccess | postApiAuthLoginResponseError)
-
 export const getPostApiAuthLoginUrl = () => {
 
 
@@ -128,27 +119,13 @@ export const getPostApiAuthLoginUrl = () => {
 /**
  * Login user
  */
-export const postApiAuthLogin = async (postApiAuthLoginBody: PostApiAuthLoginBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiAuthLoginResponse> => {
+export const postApiAuthLogin = async (postApiAuthLoginBody: PostApiAuthLoginBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiAuthLogin200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiAuthLoginResponse>(getPostApiAuthLoginUrl(),
+  return apiClient<PostApiAuthLogin200>(getPostApiAuthLoginUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiAuthLoginBody)
   }
 );}
@@ -202,36 +179,7 @@ export const usePostApiAuthLogin = <TError = ErrorType<PostApiAuthLogin400 | Pos
       > => {
       return useMutation(getPostApiAuthLoginMutationOptions(options), queryClient);
     }
-    export type postApiAuthRegisterResponse200 = {
-  data: PostApiAuthRegister200
-  status: 200
-}
-
-export type postApiAuthRegisterResponse400 = {
-  data: PostApiAuthRegister400
-  status: 400
-}
-
-export type postApiAuthRegisterResponse401 = {
-  data: PostApiAuthRegister401
-  status: 401
-}
-
-export type postApiAuthRegisterResponse500 = {
-  data: PostApiAuthRegister500
-  status: 500
-}
-
-export type postApiAuthRegisterResponseSuccess = (postApiAuthRegisterResponse200) & {
-  headers: Headers;
-};
-export type postApiAuthRegisterResponseError = (postApiAuthRegisterResponse400 | postApiAuthRegisterResponse401 | postApiAuthRegisterResponse500) & {
-  headers: Headers;
-};
-
-export type postApiAuthRegisterResponse = (postApiAuthRegisterResponseSuccess | postApiAuthRegisterResponseError)
-
-export const getPostApiAuthRegisterUrl = () => {
+    export const getPostApiAuthRegisterUrl = () => {
 
 
 
@@ -242,27 +190,13 @@ export const getPostApiAuthRegisterUrl = () => {
 /**
  * Register user
  */
-export const postApiAuthRegister = async (postApiAuthRegisterBody: PostApiAuthRegisterBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiAuthRegisterResponse> => {
+export const postApiAuthRegister = async (postApiAuthRegisterBody: PostApiAuthRegisterBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiAuthRegister200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiAuthRegisterResponse>(getPostApiAuthRegisterUrl(),
+  return apiClient<PostApiAuthRegister200>(getPostApiAuthRegisterUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiAuthRegisterBody)
   }
 );}
@@ -316,36 +250,7 @@ export const usePostApiAuthRegister = <TError = ErrorType<PostApiAuthRegister400
       > => {
       return useMutation(getPostApiAuthRegisterMutationOptions(options), queryClient);
     }
-    export type postApiAuthConfirmEmailResponse200 = {
-  data: PostApiAuthConfirmEmail200
-  status: 200
-}
-
-export type postApiAuthConfirmEmailResponse400 = {
-  data: PostApiAuthConfirmEmail400
-  status: 400
-}
-
-export type postApiAuthConfirmEmailResponse401 = {
-  data: PostApiAuthConfirmEmail401
-  status: 401
-}
-
-export type postApiAuthConfirmEmailResponse500 = {
-  data: PostApiAuthConfirmEmail500
-  status: 500
-}
-
-export type postApiAuthConfirmEmailResponseSuccess = (postApiAuthConfirmEmailResponse200) & {
-  headers: Headers;
-};
-export type postApiAuthConfirmEmailResponseError = (postApiAuthConfirmEmailResponse400 | postApiAuthConfirmEmailResponse401 | postApiAuthConfirmEmailResponse500) & {
-  headers: Headers;
-};
-
-export type postApiAuthConfirmEmailResponse = (postApiAuthConfirmEmailResponseSuccess | postApiAuthConfirmEmailResponseError)
-
-export const getPostApiAuthConfirmEmailUrl = () => {
+    export const getPostApiAuthConfirmEmailUrl = () => {
 
 
 
@@ -356,27 +261,13 @@ export const getPostApiAuthConfirmEmailUrl = () => {
 /**
  * Confirm email
  */
-export const postApiAuthConfirmEmail = async (postApiAuthConfirmEmailBody: PostApiAuthConfirmEmailBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiAuthConfirmEmailResponse> => {
+export const postApiAuthConfirmEmail = async (postApiAuthConfirmEmailBody: PostApiAuthConfirmEmailBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiAuthConfirmEmail200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiAuthConfirmEmailResponse>(getPostApiAuthConfirmEmailUrl(),
+  return apiClient<PostApiAuthConfirmEmail200>(getPostApiAuthConfirmEmailUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiAuthConfirmEmailBody)
   }
 );}
@@ -430,36 +321,7 @@ export const usePostApiAuthConfirmEmail = <TError = ErrorType<PostApiAuthConfirm
       > => {
       return useMutation(getPostApiAuthConfirmEmailMutationOptions(options), queryClient);
     }
-    export type postApiAuthResendEmailResponse200 = {
-  data: PostApiAuthResendEmail200
-  status: 200
-}
-
-export type postApiAuthResendEmailResponse400 = {
-  data: PostApiAuthResendEmail400
-  status: 400
-}
-
-export type postApiAuthResendEmailResponse401 = {
-  data: PostApiAuthResendEmail401
-  status: 401
-}
-
-export type postApiAuthResendEmailResponse500 = {
-  data: PostApiAuthResendEmail500
-  status: 500
-}
-
-export type postApiAuthResendEmailResponseSuccess = (postApiAuthResendEmailResponse200) & {
-  headers: Headers;
-};
-export type postApiAuthResendEmailResponseError = (postApiAuthResendEmailResponse400 | postApiAuthResendEmailResponse401 | postApiAuthResendEmailResponse500) & {
-  headers: Headers;
-};
-
-export type postApiAuthResendEmailResponse = (postApiAuthResendEmailResponseSuccess | postApiAuthResendEmailResponseError)
-
-export const getPostApiAuthResendEmailUrl = () => {
+    export const getPostApiAuthResendEmailUrl = () => {
 
 
 
@@ -470,27 +332,13 @@ export const getPostApiAuthResendEmailUrl = () => {
 /**
  * Resend email to confirm email
  */
-export const postApiAuthResendEmail = async (postApiAuthResendEmailBody: PostApiAuthResendEmailBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiAuthResendEmailResponse> => {
+export const postApiAuthResendEmail = async (postApiAuthResendEmailBody: PostApiAuthResendEmailBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiAuthResendEmail200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiAuthResendEmailResponse>(getPostApiAuthResendEmailUrl(),
+  return apiClient<PostApiAuthResendEmail200>(getPostApiAuthResendEmailUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiAuthResendEmailBody)
   }
 );}
@@ -544,36 +392,7 @@ export const usePostApiAuthResendEmail = <TError = ErrorType<PostApiAuthResendEm
       > => {
       return useMutation(getPostApiAuthResendEmailMutationOptions(options), queryClient);
     }
-    export type postApiAuthRecoveryPasswordResponse200 = {
-  data: PostApiAuthRecoveryPassword200
-  status: 200
-}
-
-export type postApiAuthRecoveryPasswordResponse400 = {
-  data: PostApiAuthRecoveryPassword400
-  status: 400
-}
-
-export type postApiAuthRecoveryPasswordResponse401 = {
-  data: PostApiAuthRecoveryPassword401
-  status: 401
-}
-
-export type postApiAuthRecoveryPasswordResponse500 = {
-  data: PostApiAuthRecoveryPassword500
-  status: 500
-}
-
-export type postApiAuthRecoveryPasswordResponseSuccess = (postApiAuthRecoveryPasswordResponse200) & {
-  headers: Headers;
-};
-export type postApiAuthRecoveryPasswordResponseError = (postApiAuthRecoveryPasswordResponse400 | postApiAuthRecoveryPasswordResponse401 | postApiAuthRecoveryPasswordResponse500) & {
-  headers: Headers;
-};
-
-export type postApiAuthRecoveryPasswordResponse = (postApiAuthRecoveryPasswordResponseSuccess | postApiAuthRecoveryPasswordResponseError)
-
-export const getPostApiAuthRecoveryPasswordUrl = () => {
+    export const getPostApiAuthRecoveryPasswordUrl = () => {
 
 
 
@@ -584,27 +403,13 @@ export const getPostApiAuthRecoveryPasswordUrl = () => {
 /**
  * Recovery password
  */
-export const postApiAuthRecoveryPassword = async (postApiAuthRecoveryPasswordBody: PostApiAuthRecoveryPasswordBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiAuthRecoveryPasswordResponse> => {
+export const postApiAuthRecoveryPassword = async (postApiAuthRecoveryPasswordBody: PostApiAuthRecoveryPasswordBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiAuthRecoveryPassword200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiAuthRecoveryPasswordResponse>(getPostApiAuthRecoveryPasswordUrl(),
+  return apiClient<PostApiAuthRecoveryPassword200>(getPostApiAuthRecoveryPasswordUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiAuthRecoveryPasswordBody)
   }
 );}
@@ -658,36 +463,7 @@ export const usePostApiAuthRecoveryPassword = <TError = ErrorType<PostApiAuthRec
       > => {
       return useMutation(getPostApiAuthRecoveryPasswordMutationOptions(options), queryClient);
     }
-    export type getApiAuthProfileResponse200 = {
-  data: GetApiAuthProfile200
-  status: 200
-}
-
-export type getApiAuthProfileResponse400 = {
-  data: GetApiAuthProfile400
-  status: 400
-}
-
-export type getApiAuthProfileResponse401 = {
-  data: GetApiAuthProfile401
-  status: 401
-}
-
-export type getApiAuthProfileResponse500 = {
-  data: GetApiAuthProfile500
-  status: 500
-}
-
-export type getApiAuthProfileResponseSuccess = (getApiAuthProfileResponse200) & {
-  headers: Headers;
-};
-export type getApiAuthProfileResponseError = (getApiAuthProfileResponse400 | getApiAuthProfileResponse401 | getApiAuthProfileResponse500) & {
-  headers: Headers;
-};
-
-export type getApiAuthProfileResponse = (getApiAuthProfileResponseSuccess | getApiAuthProfileResponseError)
-
-export const getGetApiAuthProfileUrl = () => {
+    export const getGetApiAuthProfileUrl = () => {
 
 
 
@@ -698,9 +474,9 @@ export const getGetApiAuthProfileUrl = () => {
 /**
  * Obtener detalles del perfil del usuario autenticado
  */
-export const getApiAuthProfile = async ( options?: Parameters<typeof apiClient>[1]): Promise<getApiAuthProfileResponse> => {
+export const getApiAuthProfile = async ( options?: Parameters<typeof apiClient>[1]): Promise<GetApiAuthProfile200> => {
 
-  return apiClient<getApiAuthProfileResponse>(getGetApiAuthProfileUrl(),
+  return apiClient<GetApiAuthProfile200>(getGetApiAuthProfileUrl(),
   {
     ...options,
     method: 'GET'
@@ -714,9 +490,10 @@ export const getApiAuthProfile = async ( options?: Parameters<typeof apiClient>[
 
 
 export const getGetApiAuthProfileQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/auth/profile`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiAuthProfile>>, ErrorType<GetApiAuthProfile400 | GetApiAuthProfile401 | GetApiAuthProfile500>>;
     }
 
 
@@ -735,7 +512,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiAuthProfile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiAuthProfile>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAuthProfile>>, TError> }
 }
 
 export type GetApiAuthProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getApiAuthProfile>>>
@@ -752,7 +529,7 @@ export function useGetApiAuthProfile<TData = Awaited<ReturnType<typeof getApiAut
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAuthProfile>>, TError> }
 /** Obtener detalles del perfil del usuario autenticado */
 export function useGetApiAuthProfile<TData = Awaited<ReturnType<typeof getApiAuthProfile>>, TError = ErrorType<GetApiAuthProfile400 | GetApiAuthProfile401 | GetApiAuthProfile500>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuthProfile>>, TError, TData>> & Pick<
@@ -763,21 +540,21 @@ export function useGetApiAuthProfile<TData = Awaited<ReturnType<typeof getApiAut
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAuthProfile>>, TError> }
 /** Obtener detalles del perfil del usuario autenticado */
 export function useGetApiAuthProfile<TData = Awaited<ReturnType<typeof getApiAuthProfile>>, TError = ErrorType<GetApiAuthProfile400 | GetApiAuthProfile401 | GetApiAuthProfile500>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuthProfile>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAuthProfile>>, TError> }
 /** Obtener detalles del perfil del usuario autenticado */
 export function useGetApiAuthProfile<TData = Awaited<ReturnType<typeof getApiAuthProfile>>, TError = ErrorType<GetApiAuthProfile400 | GetApiAuthProfile401 | GetApiAuthProfile500>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuthProfile>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAuthProfile>>, TError> } {
 
   const queryOptions = getGetApiAuthProfileQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAuthProfile>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -802,7 +579,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAuthProfile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAuthProfile>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAuthProfile>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiAuthProfileSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiAuthProfile>>>
@@ -813,26 +590,26 @@ export type GetApiAuthProfileSuspenseQueryError = ErrorType<GetApiAuthProfile400
 export function useGetApiAuthProfileSuspense<TData = Awaited<ReturnType<typeof getApiAuthProfile>>, TError = ErrorType<GetApiAuthProfile400 | GetApiAuthProfile401 | GetApiAuthProfile500>>(
   options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAuthProfile>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAuthProfile>>, TError> }
 /** Obtener detalles del perfil del usuario autenticado */
 export function useGetApiAuthProfileSuspense<TData = Awaited<ReturnType<typeof getApiAuthProfile>>, TError = ErrorType<GetApiAuthProfile400 | GetApiAuthProfile401 | GetApiAuthProfile500>>(
   options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAuthProfile>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAuthProfile>>, TError> }
 /** Obtener detalles del perfil del usuario autenticado */
 export function useGetApiAuthProfileSuspense<TData = Awaited<ReturnType<typeof getApiAuthProfile>>, TError = ErrorType<GetApiAuthProfile400 | GetApiAuthProfile401 | GetApiAuthProfile500>>(
   options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAuthProfile>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAuthProfile>>, TError> }
 /** Obtener detalles del perfil del usuario autenticado */
 export function useGetApiAuthProfileSuspense<TData = Awaited<ReturnType<typeof getApiAuthProfile>>, TError = ErrorType<GetApiAuthProfile400 | GetApiAuthProfile401 | GetApiAuthProfile500>>(
   options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAuthProfile>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAuthProfile>>, TError> } {
 
   const queryOptions = getGetApiAuthProfileSuspenseQueryOptions(options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAuthProfile>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -841,35 +618,6 @@ export function useGetApiAuthProfileSuspense<TData = Awaited<ReturnType<typeof g
 
 
 
-
-export type postApiEmailResendResponse200 = {
-  data: PostApiEmailResend200
-  status: 200
-}
-
-export type postApiEmailResendResponse400 = {
-  data: PostApiEmailResend400
-  status: 400
-}
-
-export type postApiEmailResendResponse401 = {
-  data: PostApiEmailResend401
-  status: 401
-}
-
-export type postApiEmailResendResponse500 = {
-  data: PostApiEmailResend500
-  status: 500
-}
-
-export type postApiEmailResendResponseSuccess = (postApiEmailResendResponse200) & {
-  headers: Headers;
-};
-export type postApiEmailResendResponseError = (postApiEmailResendResponse400 | postApiEmailResendResponse401 | postApiEmailResendResponse500) & {
-  headers: Headers;
-};
-
-export type postApiEmailResendResponse = (postApiEmailResendResponseSuccess | postApiEmailResendResponseError)
 
 export const getPostApiEmailResendUrl = () => {
 
@@ -882,27 +630,13 @@ export const getPostApiEmailResendUrl = () => {
 /**
  * Reenviar correo de confirmación
  */
-export const postApiEmailResend = async (postApiEmailResendBody: PostApiEmailResendBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiEmailResendResponse> => {
+export const postApiEmailResend = async (postApiEmailResendBody: PostApiEmailResendBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiEmailResend200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiEmailResendResponse>(getPostApiEmailResendUrl(),
+  return apiClient<PostApiEmailResend200>(getPostApiEmailResendUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiEmailResendBody)
   }
 );}

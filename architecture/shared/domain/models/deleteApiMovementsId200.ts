@@ -17,9 +17,11 @@ export type DeleteApiMovementsId200 = {
   datePurchase: string;
   category: DeleteApiMovementsId200Category;
   account: DeleteApiMovementsId200Account;
-  event: DeleteApiMovementsId200Event;
+  /** @nullable */
+  event?: DeleteApiMovementsId200Event;
   addWithdrawal: boolean;
-  investment: DeleteApiMovementsId200Investment;
+  /** @nullable */
+  investment?: DeleteApiMovementsId200Investment;
   userId: string;
   createdAt: string;
   updatedAt: string;

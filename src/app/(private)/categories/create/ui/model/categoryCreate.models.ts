@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useParams } from "next/navigation";
@@ -21,8 +21,15 @@ export default function useCategoryCreateViewModel() {
   const param = useParams();
    const { data: session } = authClient.useSession();
 
-  const [title, setTitle] = useState("Creacion de Categoría");
-  const [groupsOptions, setGroupsOptions] = useState([]);
+  const title = param.id ? "Edicion de Categoría" : "Creacion de Categoría";
+  const groupsOptions = useMemo(
+    () =>
+      (session?.groupCategories ?? []).map((g) => ({
+        value: g.id,
+        label: g.name,
+      })),
+    [session?.groupCategories],
+  );
 
   const { handleSubmit, control, reset, watch, setValue } = useForm({
     resolver: zodResolver(categorySchema),
@@ -91,23 +98,10 @@ export default function useCategoryCreateViewModel() {
   };
 
   useEffect(() => {
-    if (session?.user) {
-      setGroupsOptions(
-        session?.groupCategories?.map((g: any) => {
-          return { value: g.id, label: g.name };
-        })
-      );
-    }
-    if (param.id) {
-      setTitle("Edicion de Categoría");
-    }
-  }, [session, param.id]);
-
-  useEffect(() => {
     if (data) {
       const resetData = { ...data } as any;
       if (data.groupId && groupsOptions.length > 0) {
-        const matched = groupsOptions.find((g: any) => g.value === data.groupId);
+        const matched = groupsOptions.find((g) => g.value === data.groupId);
         if (matched) {
           resetData.groupId = matched;
         }

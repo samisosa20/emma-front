@@ -17,9 +17,11 @@ export type PutApiMovementsId200 = {
   datePurchase: string;
   category: PutApiMovementsId200Category;
   account: PutApiMovementsId200Account;
-  event: PutApiMovementsId200Event;
+  /** @nullable */
+  event?: PutApiMovementsId200Event;
   addWithdrawal: boolean;
-  investment: PutApiMovementsId200Investment;
+  /** @nullable */
+  investment?: PutApiMovementsId200Investment;
   userId: string;
   createdAt: string;
   updatedAt: string;

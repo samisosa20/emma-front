@@ -12,6 +12,7 @@ import { listEventTypes } from "@/share/helpers";
 const EventsCreate = (props: any) => {
   const router = useRouter();
   const params = useParams();
+  void params;
   const { FormControl, Button, Input } = useComponents();
 
   const { handleSubmit, onSubmit, control, title, isSubmitting } = props;

@@ -20,7 +20,7 @@ export default function PaymentsCreate(props: any) {
     listInvestments,
     isSubmitting,
     watch,
-    errors,
+    errors: _errors,
   } = props;
 
   const accountWatch = watch("account");

@@ -13,7 +13,7 @@ import { authClient } from "@/share/lib/auth-client";
 
 export default function useLogin() {
   const router = useRouter();
-  const { setLoginData, user } = useUserStore();
+  const { setLoginData } = useUserStore();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -65,7 +65,7 @@ export default function useLogin() {
         remind: true,
       });
     }
-  }, []);
+  }, [reset]);
   return {
     handleSubmit,
     onSubmit,

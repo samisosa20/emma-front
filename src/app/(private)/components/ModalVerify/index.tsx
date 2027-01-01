@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 
 // Components
@@ -12,19 +12,20 @@ export default function ModalVerify() {
   const { data: session } = authClient.useSession();
   const user = session?.user || { isConfirmed: false };
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const { Typography, Modal, Button } = useComponents();
 
+  const isOpen =
+    !dismissed &&
+    Boolean(user) &&
+    !user?.isConfirmed &&
+    pathname !== "/profile" &&
+    pathname !== "/support";
+
   const handleGoProfile = () => {
-    setIsOpen(false);
+    setDismissed(true);
     router.push("/profile");
   };
-
-  useEffect(() => {
-    if (user && pathname !== "/profile" && pathname !== "/support") {
-      setIsOpen(!user?.isConfirmed);
-    }
-  }, [pathname]);
 
   return (
     <Modal isOpen={isOpen} title="">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -28,11 +28,16 @@ export default function useProfileViewModel() {
     isConfirmed: true,
   };
 
-  const [currencyOptions, setCurrencyOptions] = useState<
-    { label: string; value: string }[]
-  >([]);
+  const currencyOptions = useMemo(
+    () =>
+      (session?.badges ?? []).map((v) => ({
+        label: String(v.code),
+        value: String(v.id),
+      })),
+    [session?.badges],
+  );
+  const verify = Boolean(user?.isConfirmed);
   const [isOpen, setIsOpen] = useState(false);
-  const [verify, setVerify] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { handleSubmit, control, reset } = useForm({
@@ -59,7 +64,10 @@ export default function useProfileViewModel() {
             customConfig: customConfigHeader(),
           }),
         );
-        const result = await updateProfile(0, data);
+        const result = await updateProfile(0, {
+          ...data,
+          badge_id: data.badgeId,
+        });
         if (result.error) {
           toast.error(result.message);
           setIsSubmitting(true);
@@ -154,27 +162,13 @@ export default function useProfileViewModel() {
 
   useEffect(() => {
     if (isError) router.push("/login");
-  }, [isError]);
-
-  useEffect(() => {
-    if (user) {
-      setVerify(!!user?.isConfirmed);
-      setCurrencyOptions(
-        session?.badges?.map((v) => {
-          return {
-            label: String(v.code),
-            value: String(v.id),
-          };
-        }) || [],
-      );
-    }
-  }, []);
+  }, [isError, router]);
 
   useEffect(() => {
     if (data) {
       reset(data);
     }
-  }, [data]);
+  }, [data, reset]);
 
   return {
     data,

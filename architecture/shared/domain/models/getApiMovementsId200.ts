@@ -19,9 +19,11 @@ export type GetApiMovementsId200 = {
   datePurchase: string;
   category: GetApiMovementsId200Category;
   account: GetApiMovementsId200Account;
-  event: GetApiMovementsId200Event;
+  /** @nullable */
+  event?: GetApiMovementsId200Event;
   addWithdrawal: boolean;
-  investment: GetApiMovementsId200Investment;
+  /** @nullable */
+  investment?: GetApiMovementsId200Investment;
   userId: string;
   createdAt: string;
   updatedAt: string;

@@ -18,11 +18,11 @@ export default function CategoryDetail(props: any) {
     handleFilterSubmit,
     listMovements,
     meta,
-    page,
+    page: _page,
     setPage,
     dataBalance,
     watch,
-    setValue,
+    setValue: _setValue,
     onEditSubmit,
     handleEditSubmit,
     handleDelete,
@@ -30,7 +30,7 @@ export default function CategoryDetail(props: any) {
   } = props;
   const router = useRouter();
   const { Button, Input, Textarea, AutoComplete } = useComponents();
-  const { Filters, MetricCard } = useComponentsLayout();
+  const { MetricCard } = useComponentsLayout();
 
   const selectedColor = watch("color") || data.color || "#6bfe9c";
   const selectedIcon = watch("icon") || data.icon || "category";

@@ -61,6 +61,26 @@ import type { ErrorType , BodyType } from '../../../lib/api-client/api-client';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -76,35 +96,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
-
-export type getApiAccountTypesResponse200 = {
-  data: GetApiAccountTypes200
-  status: 200
-}
-
-export type getApiAccountTypesResponse400 = {
-  data: GetApiAccountTypes400
-  status: 400
-}
-
-export type getApiAccountTypesResponse401 = {
-  data: GetApiAccountTypes401
-  status: 401
-}
-
-export type getApiAccountTypesResponse500 = {
-  data: GetApiAccountTypes500
-  status: 500
-}
-
-export type getApiAccountTypesResponseSuccess = (getApiAccountTypesResponse200) & {
-  headers: Headers;
-};
-export type getApiAccountTypesResponseError = (getApiAccountTypesResponse400 | getApiAccountTypesResponse401 | getApiAccountTypesResponse500) & {
-  headers: Headers;
-};
-
-export type getApiAccountTypesResponse = (getApiAccountTypesResponseSuccess | getApiAccountTypesResponseError)
 
 export const getGetApiAccountTypesUrl = (params?: GetApiAccountTypesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -124,9 +115,9 @@ export const getGetApiAccountTypesUrl = (params?: GetApiAccountTypesParams,) => 
 /**
  * Listar todos los tipos de cuenta con paginación
  */
-export const getApiAccountTypes = async (params?: GetApiAccountTypesParams, options?: Parameters<typeof apiClient>[1]): Promise<getApiAccountTypesResponse> => {
+export const getApiAccountTypes = async (params?: GetApiAccountTypesParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiAccountTypes200> => {
 
-  return apiClient<getApiAccountTypesResponse>(getGetApiAccountTypesUrl(params),
+  return apiClient<GetApiAccountTypes200>(getGetApiAccountTypesUrl(params),
   {
     ...options,
     method: 'GET'
@@ -140,9 +131,10 @@ export const getApiAccountTypes = async (params?: GetApiAccountTypesParams, opti
 
 
 export const getGetApiAccountTypesQueryKey = (params?: GetApiAccountTypesParams,) => {
-    return [
+    const queryKey = [
     `/api/accountTypes/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiAccountTypes>>, ErrorType<GetApiAccountTypes400 | GetApiAccountTypes401 | GetApiAccountTypes500>>;
     }
 
 
@@ -161,7 +153,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypes>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypes>>, TError> }
 }
 
 export type GetApiAccountTypesQueryResult = NonNullable<Awaited<ReturnType<typeof getApiAccountTypes>>>
@@ -178,7 +170,7 @@ export function useGetApiAccountTypes<TData = Awaited<ReturnType<typeof getApiAc
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypes>>, TError> }
 /** Listar todos los tipos de cuenta con paginación */
 export function useGetApiAccountTypes<TData = Awaited<ReturnType<typeof getApiAccountTypes>>, TError = ErrorType<GetApiAccountTypes400 | GetApiAccountTypes401 | GetApiAccountTypes500>>(
  params?: GetApiAccountTypesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypes>>, TError, TData>> & Pick<
@@ -189,21 +181,21 @@ export function useGetApiAccountTypes<TData = Awaited<ReturnType<typeof getApiAc
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypes>>, TError> }
 /** Listar todos los tipos de cuenta con paginación */
 export function useGetApiAccountTypes<TData = Awaited<ReturnType<typeof getApiAccountTypes>>, TError = ErrorType<GetApiAccountTypes400 | GetApiAccountTypes401 | GetApiAccountTypes500>>(
  params?: GetApiAccountTypesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypes>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypes>>, TError> }
 /** Listar todos los tipos de cuenta con paginación */
 export function useGetApiAccountTypes<TData = Awaited<ReturnType<typeof getApiAccountTypes>>, TError = ErrorType<GetApiAccountTypes400 | GetApiAccountTypes401 | GetApiAccountTypes500>>(
  params?: GetApiAccountTypesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypes>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypes>>, TError> } {
 
   const queryOptions = getGetApiAccountTypesQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypes>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -228,7 +220,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypes>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypes>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiAccountTypesSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiAccountTypes>>>
@@ -239,26 +231,26 @@ export type GetApiAccountTypesSuspenseQueryError = ErrorType<GetApiAccountTypes4
 export function useGetApiAccountTypesSuspense<TData = Awaited<ReturnType<typeof getApiAccountTypes>>, TError = ErrorType<GetApiAccountTypes400 | GetApiAccountTypes401 | GetApiAccountTypes500>>(
  params: undefined |  GetApiAccountTypesParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypes>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypes>>, TError> }
 /** Listar todos los tipos de cuenta con paginación */
 export function useGetApiAccountTypesSuspense<TData = Awaited<ReturnType<typeof getApiAccountTypes>>, TError = ErrorType<GetApiAccountTypes400 | GetApiAccountTypes401 | GetApiAccountTypes500>>(
  params?: GetApiAccountTypesParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypes>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypes>>, TError> }
 /** Listar todos los tipos de cuenta con paginación */
 export function useGetApiAccountTypesSuspense<TData = Awaited<ReturnType<typeof getApiAccountTypes>>, TError = ErrorType<GetApiAccountTypes400 | GetApiAccountTypes401 | GetApiAccountTypes500>>(
  params?: GetApiAccountTypesParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypes>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypes>>, TError> }
 /** Listar todos los tipos de cuenta con paginación */
 export function useGetApiAccountTypesSuspense<TData = Awaited<ReturnType<typeof getApiAccountTypes>>, TError = ErrorType<GetApiAccountTypes400 | GetApiAccountTypes401 | GetApiAccountTypes500>>(
  params?: GetApiAccountTypesParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypes>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypes>>, TError> } {
 
   const queryOptions = getGetApiAccountTypesSuspenseQueryOptions(params,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypes>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -267,35 +259,6 @@ export function useGetApiAccountTypesSuspense<TData = Awaited<ReturnType<typeof 
 
 
 
-
-export type postApiAccountTypesResponse200 = {
-  data: PostApiAccountTypes200
-  status: 200
-}
-
-export type postApiAccountTypesResponse400 = {
-  data: PostApiAccountTypes400
-  status: 400
-}
-
-export type postApiAccountTypesResponse401 = {
-  data: PostApiAccountTypes401
-  status: 401
-}
-
-export type postApiAccountTypesResponse500 = {
-  data: PostApiAccountTypes500
-  status: 500
-}
-
-export type postApiAccountTypesResponseSuccess = (postApiAccountTypesResponse200) & {
-  headers: Headers;
-};
-export type postApiAccountTypesResponseError = (postApiAccountTypesResponse400 | postApiAccountTypesResponse401 | postApiAccountTypesResponse500) & {
-  headers: Headers;
-};
-
-export type postApiAccountTypesResponse = (postApiAccountTypesResponseSuccess | postApiAccountTypesResponseError)
 
 export const getPostApiAccountTypesUrl = () => {
 
@@ -308,27 +271,13 @@ export const getPostApiAccountTypesUrl = () => {
 /**
  * Crear un nuevo tipo de cuenta
  */
-export const postApiAccountTypes = async (postApiAccountTypesBody: PostApiAccountTypesBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiAccountTypesResponse> => {
+export const postApiAccountTypes = async (postApiAccountTypesBody: PostApiAccountTypesBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiAccountTypes200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiAccountTypesResponse>(getPostApiAccountTypesUrl(),
+  return apiClient<PostApiAccountTypes200>(getPostApiAccountTypesUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiAccountTypesBody)
   }
 );}
@@ -382,36 +331,7 @@ export const usePostApiAccountTypes = <TError = ErrorType<PostApiAccountTypes400
       > => {
       return useMutation(getPostApiAccountTypesMutationOptions(options), queryClient);
     }
-    export type getApiAccountTypesIdResponse200 = {
-  data: GetApiAccountTypesId200
-  status: 200
-}
-
-export type getApiAccountTypesIdResponse400 = {
-  data: GetApiAccountTypesId400
-  status: 400
-}
-
-export type getApiAccountTypesIdResponse401 = {
-  data: GetApiAccountTypesId401
-  status: 401
-}
-
-export type getApiAccountTypesIdResponse500 = {
-  data: GetApiAccountTypesId500
-  status: 500
-}
-
-export type getApiAccountTypesIdResponseSuccess = (getApiAccountTypesIdResponse200) & {
-  headers: Headers;
-};
-export type getApiAccountTypesIdResponseError = (getApiAccountTypesIdResponse400 | getApiAccountTypesIdResponse401 | getApiAccountTypesIdResponse500) & {
-  headers: Headers;
-};
-
-export type getApiAccountTypesIdResponse = (getApiAccountTypesIdResponseSuccess | getApiAccountTypesIdResponseError)
-
-export const getGetApiAccountTypesIdUrl = (id: string,) => {
+    export const getGetApiAccountTypesIdUrl = (id: string,) => {
 
 
 
@@ -421,10 +341,11 @@ export const getGetApiAccountTypesIdUrl = (id: string,) => {
 
 /**
  * Obtener detalles de un tipo de cuenta por ID
+ * @param id ID del Tipo de Cuenta
  */
-export const getApiAccountTypesId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<getApiAccountTypesIdResponse> => {
+export const getApiAccountTypesId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<GetApiAccountTypesId200> => {
 
-  return apiClient<getApiAccountTypesIdResponse>(getGetApiAccountTypesIdUrl(id),
+  return apiClient<GetApiAccountTypesId200>(getGetApiAccountTypesIdUrl(id),
   {
     ...options,
     method: 'GET'
@@ -438,9 +359,10 @@ export const getApiAccountTypesId = async (id: string, options?: Parameters<type
 
 
 export const getGetApiAccountTypesIdQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/accountTypes/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiAccountTypesId>>, ErrorType<GetApiAccountTypesId400 | GetApiAccountTypesId401 | GetApiAccountTypesId500>>;
     }
 
 
@@ -459,14 +381,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypesId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypesId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypesId>>, TError> }
 }
 
 export type GetApiAccountTypesIdQueryResult = NonNullable<Awaited<ReturnType<typeof getApiAccountTypesId>>>
 export type GetApiAccountTypesIdQueryError = ErrorType<GetApiAccountTypesId400 | GetApiAccountTypesId401 | GetApiAccountTypesId500>
 
 
-/** Obtener detalles de un tipo de cuenta por ID */
+/**
+ * Obtener detalles de un tipo de cuenta por ID
+ * @param id ID del Tipo de Cuenta
+ */
 export function useGetApiAccountTypesId<TData = Awaited<ReturnType<typeof getApiAccountTypesId>>, TError = ErrorType<GetApiAccountTypesId400 | GetApiAccountTypesId401 | GetApiAccountTypesId500>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypesId>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -476,8 +401,11 @@ export function useGetApiAccountTypesId<TData = Awaited<ReturnType<typeof getApi
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un tipo de cuenta por ID */
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypesId>>, TError> }
+/**
+ * Obtener detalles de un tipo de cuenta por ID
+ * @param id ID del Tipo de Cuenta
+ */
 export function useGetApiAccountTypesId<TData = Awaited<ReturnType<typeof getApiAccountTypesId>>, TError = ErrorType<GetApiAccountTypesId400 | GetApiAccountTypesId401 | GetApiAccountTypesId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypesId>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -487,21 +415,27 @@ export function useGetApiAccountTypesId<TData = Awaited<ReturnType<typeof getApi
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un tipo de cuenta por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypesId>>, TError> }
+/**
+ * Obtener detalles de un tipo de cuenta por ID
+ * @param id ID del Tipo de Cuenta
+ */
 export function useGetApiAccountTypesId<TData = Awaited<ReturnType<typeof getApiAccountTypesId>>, TError = ErrorType<GetApiAccountTypesId400 | GetApiAccountTypesId401 | GetApiAccountTypesId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un tipo de cuenta por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypesId>>, TError> }
+/**
+ * Obtener detalles de un tipo de cuenta por ID
+ * @param id ID del Tipo de Cuenta
+ */
 export function useGetApiAccountTypesId<TData = Awaited<ReturnType<typeof getApiAccountTypesId>>, TError = ErrorType<GetApiAccountTypesId400 | GetApiAccountTypesId401 | GetApiAccountTypesId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypesId>>, TError> } {
 
   const queryOptions = getGetApiAccountTypesIdQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypesId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -526,37 +460,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypesId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypesId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypesId>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiAccountTypesIdSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiAccountTypesId>>>
 export type GetApiAccountTypesIdSuspenseQueryError = ErrorType<GetApiAccountTypesId400 | GetApiAccountTypesId401 | GetApiAccountTypesId500>
 
 
-/** Obtener detalles de un tipo de cuenta por ID */
+/**
+ * Obtener detalles de un tipo de cuenta por ID
+ * @param id ID del Tipo de Cuenta
+ */
 export function useGetApiAccountTypesIdSuspense<TData = Awaited<ReturnType<typeof getApiAccountTypesId>>, TError = ErrorType<GetApiAccountTypesId400 | GetApiAccountTypesId401 | GetApiAccountTypesId500>>(
  id: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un tipo de cuenta por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypesId>>, TError> }
+/**
+ * Obtener detalles de un tipo de cuenta por ID
+ * @param id ID del Tipo de Cuenta
+ */
 export function useGetApiAccountTypesIdSuspense<TData = Awaited<ReturnType<typeof getApiAccountTypesId>>, TError = ErrorType<GetApiAccountTypesId400 | GetApiAccountTypesId401 | GetApiAccountTypesId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un tipo de cuenta por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypesId>>, TError> }
+/**
+ * Obtener detalles de un tipo de cuenta por ID
+ * @param id ID del Tipo de Cuenta
+ */
 export function useGetApiAccountTypesIdSuspense<TData = Awaited<ReturnType<typeof getApiAccountTypesId>>, TError = ErrorType<GetApiAccountTypesId400 | GetApiAccountTypesId401 | GetApiAccountTypesId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un tipo de cuenta por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypesId>>, TError> }
+/**
+ * Obtener detalles de un tipo de cuenta por ID
+ * @param id ID del Tipo de Cuenta
+ */
 export function useGetApiAccountTypesIdSuspense<TData = Awaited<ReturnType<typeof getApiAccountTypesId>>, TError = ErrorType<GetApiAccountTypesId400 | GetApiAccountTypesId401 | GetApiAccountTypesId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiAccountTypesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypesId>>, TError> } {
 
   const queryOptions = getGetApiAccountTypesIdSuspenseQueryOptions(id,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiAccountTypesId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -565,35 +511,6 @@ export function useGetApiAccountTypesIdSuspense<TData = Awaited<ReturnType<typeo
 
 
 
-
-export type putApiAccountTypesIdResponse200 = {
-  data: PutApiAccountTypesId200
-  status: 200
-}
-
-export type putApiAccountTypesIdResponse400 = {
-  data: PutApiAccountTypesId400
-  status: 400
-}
-
-export type putApiAccountTypesIdResponse401 = {
-  data: PutApiAccountTypesId401
-  status: 401
-}
-
-export type putApiAccountTypesIdResponse500 = {
-  data: PutApiAccountTypesId500
-  status: 500
-}
-
-export type putApiAccountTypesIdResponseSuccess = (putApiAccountTypesIdResponse200) & {
-  headers: Headers;
-};
-export type putApiAccountTypesIdResponseError = (putApiAccountTypesIdResponse400 | putApiAccountTypesIdResponse401 | putApiAccountTypesIdResponse500) & {
-  headers: Headers;
-};
-
-export type putApiAccountTypesIdResponse = (putApiAccountTypesIdResponseSuccess | putApiAccountTypesIdResponseError)
 
 export const getPutApiAccountTypesIdUrl = (id: string,) => {
 
@@ -605,29 +522,16 @@ export const getPutApiAccountTypesIdUrl = (id: string,) => {
 
 /**
  * Actualizar un tipo de cuenta existente por ID
+ * @param id ID del Tipo de Cuenta
  */
 export const putApiAccountTypesId = async (id: string,
-    putApiAccountTypesIdBody: PutApiAccountTypesIdBody, options?: Parameters<typeof apiClient>[1]): Promise<putApiAccountTypesIdResponse> => {
+    putApiAccountTypesIdBody: PutApiAccountTypesIdBody, options?: Parameters<typeof apiClient>[1]): Promise<PutApiAccountTypesId200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<putApiAccountTypesIdResponse>(getPutApiAccountTypesIdUrl(id),
+  return apiClient<PutApiAccountTypesId200>(getPutApiAccountTypesIdUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(putApiAccountTypesIdBody)
   }
 );}
@@ -668,7 +572,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutApiAccountTypesIdMutationResult = NonNullable<Awaited<ReturnType<typeof putApiAccountTypesId>>>
     export type PutApiAccountTypesIdMutationBody = BodyType<PutApiAccountTypesIdBody>
     export type PutApiAccountTypesIdMutationError = ErrorType<PutApiAccountTypesId400 | PutApiAccountTypesId401 | PutApiAccountTypesId500>
-    export type PutApiAccountTypesIdMutationVariables = {id: string;data: BodyType<PutApiAccountTypesIdBody>}
+    export type PutApiAccountTypesIdMutationVariables = {
+/** ID del Tipo de Cuenta */
+id: string;data: BodyType<PutApiAccountTypesIdBody>}
 
     /** Actualizar un tipo de cuenta existente por ID */
 export const usePutApiAccountTypesId = <TError = ErrorType<PutApiAccountTypesId400 | PutApiAccountTypesId401 | PutApiAccountTypesId500>,
@@ -681,36 +587,7 @@ export const usePutApiAccountTypesId = <TError = ErrorType<PutApiAccountTypesId4
       > => {
       return useMutation(getPutApiAccountTypesIdMutationOptions(options), queryClient);
     }
-    export type deleteApiAccountTypesIdResponse200 = {
-  data: DeleteApiAccountTypesId200
-  status: 200
-}
-
-export type deleteApiAccountTypesIdResponse400 = {
-  data: DeleteApiAccountTypesId400
-  status: 400
-}
-
-export type deleteApiAccountTypesIdResponse401 = {
-  data: DeleteApiAccountTypesId401
-  status: 401
-}
-
-export type deleteApiAccountTypesIdResponse500 = {
-  data: DeleteApiAccountTypesId500
-  status: 500
-}
-
-export type deleteApiAccountTypesIdResponseSuccess = (deleteApiAccountTypesIdResponse200) & {
-  headers: Headers;
-};
-export type deleteApiAccountTypesIdResponseError = (deleteApiAccountTypesIdResponse400 | deleteApiAccountTypesIdResponse401 | deleteApiAccountTypesIdResponse500) & {
-  headers: Headers;
-};
-
-export type deleteApiAccountTypesIdResponse = (deleteApiAccountTypesIdResponseSuccess | deleteApiAccountTypesIdResponseError)
-
-export const getDeleteApiAccountTypesIdUrl = (id: string,) => {
+    export const getDeleteApiAccountTypesIdUrl = (id: string,) => {
 
 
 
@@ -720,10 +597,11 @@ export const getDeleteApiAccountTypesIdUrl = (id: string,) => {
 
 /**
  * Eliminar un tipo de cuenta por ID
+ * @param id ID del Tipo de Cuenta
  */
-export const deleteApiAccountTypesId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<deleteApiAccountTypesIdResponse> => {
+export const deleteApiAccountTypesId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<DeleteApiAccountTypesId200> => {
 
-  return apiClient<deleteApiAccountTypesIdResponse>(getDeleteApiAccountTypesIdUrl(id),
+  return apiClient<DeleteApiAccountTypesId200>(getDeleteApiAccountTypesIdUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -768,7 +646,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteApiAccountTypesIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiAccountTypesId>>>
 
     export type DeleteApiAccountTypesIdMutationError = ErrorType<DeleteApiAccountTypesId400 | DeleteApiAccountTypesId401 | DeleteApiAccountTypesId500>
-    export type DeleteApiAccountTypesIdMutationVariables = {id: string}
+    export type DeleteApiAccountTypesIdMutationVariables = {
+/** ID del Tipo de Cuenta */
+id: string}
 
     /** Eliminar un tipo de cuenta por ID */
 export const useDeleteApiAccountTypesId = <TError = ErrorType<DeleteApiAccountTypesId400 | DeleteApiAccountTypesId401 | DeleteApiAccountTypesId500>,

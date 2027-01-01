@@ -3,6 +3,7 @@ import {
   getOrCreateSpaceStore,
   spacesRegistry,
   memberTokensMap,
+  type SpaceResourceStore,
 } from "@/app/api/shared-spaces/store";
 
 /**
@@ -302,7 +303,7 @@ async function handleRequest(
           if (uEmail) memberTokensMap.set(String(uEmail).toLowerCase(), token);
         }
       }
-    } catch (e) {
+    } catch  {
       // ignore
     }
   }
@@ -366,8 +367,9 @@ async function handleRequest(
           const parts = targetPath.split("/");
           const resource = parts[0];
           const id = parts[1];
-          if (resource && id && spaceStore?.[resource]) {
-            spaceStore[resource].delete(id);
+          if (resource && id && spaceStore && resource in spaceStore) {
+            const storeKey = resource as keyof SpaceResourceStore;
+            spaceStore[storeKey].delete(id);
             if (resource === "accounts" && spaceStore.movements) {
               for (const [mId, m] of spaceStore.movements.entries()) {
                 if (m?.accountId === id) {
@@ -376,7 +378,7 @@ async function handleRequest(
               }
             }
           }
-        } catch (e) {
+        } catch  {
           // ignore
         }
       }
@@ -677,7 +679,7 @@ async function handleRequest(
               }
             }
           }
-        } catch (spaceErr) {
+        } catch  {
           // ignore error to keep response stable
         }
       }

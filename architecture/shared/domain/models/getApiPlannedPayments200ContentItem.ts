@@ -22,7 +22,7 @@ export type GetApiPlannedPayments200ContentItem = {
   account: GetApiPlannedPayments200ContentItemAccount;
   category: GetApiPlannedPayments200ContentItemCategory;
   /** @nullable */
-  investment?: GetApiPlannedPayments200ContentItemInvestment | null;
+  investment?: GetApiPlannedPayments200ContentItemInvestment;
   userId: string;
   createdAt: string;
   updatedAt: string;

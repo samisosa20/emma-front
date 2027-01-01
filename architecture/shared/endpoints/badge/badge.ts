@@ -61,6 +61,26 @@ import type { ErrorType , BodyType } from '../../../lib/api-client/api-client';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -76,35 +96,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
-
-export type getApiBadgesResponse200 = {
-  data: GetApiBadges200
-  status: 200
-}
-
-export type getApiBadgesResponse400 = {
-  data: GetApiBadges400
-  status: 400
-}
-
-export type getApiBadgesResponse401 = {
-  data: GetApiBadges401
-  status: 401
-}
-
-export type getApiBadgesResponse500 = {
-  data: GetApiBadges500
-  status: 500
-}
-
-export type getApiBadgesResponseSuccess = (getApiBadgesResponse200) & {
-  headers: Headers;
-};
-export type getApiBadgesResponseError = (getApiBadgesResponse400 | getApiBadgesResponse401 | getApiBadgesResponse500) & {
-  headers: Headers;
-};
-
-export type getApiBadgesResponse = (getApiBadgesResponseSuccess | getApiBadgesResponseError)
 
 export const getGetApiBadgesUrl = (params?: GetApiBadgesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -124,9 +115,9 @@ export const getGetApiBadgesUrl = (params?: GetApiBadgesParams,) => {
 /**
  * Listar todos los badges con paginación
  */
-export const getApiBadges = async (params?: GetApiBadgesParams, options?: Parameters<typeof apiClient>[1]): Promise<getApiBadgesResponse> => {
+export const getApiBadges = async (params?: GetApiBadgesParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiBadges200> => {
 
-  return apiClient<getApiBadgesResponse>(getGetApiBadgesUrl(params),
+  return apiClient<GetApiBadges200>(getGetApiBadgesUrl(params),
   {
     ...options,
     method: 'GET'
@@ -140,9 +131,10 @@ export const getApiBadges = async (params?: GetApiBadgesParams, options?: Parame
 
 
 export const getGetApiBadgesQueryKey = (params?: GetApiBadgesParams,) => {
-    return [
+    const queryKey = [
     `/api/badges/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiBadges>>, ErrorType<GetApiBadges400 | GetApiBadges401 | GetApiBadges500>>;
     }
 
 
@@ -161,7 +153,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiBadges>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiBadges>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadges>>, TError> }
 }
 
 export type GetApiBadgesQueryResult = NonNullable<Awaited<ReturnType<typeof getApiBadges>>>
@@ -178,7 +170,7 @@ export function useGetApiBadges<TData = Awaited<ReturnType<typeof getApiBadges>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadges>>, TError> }
 /** Listar todos los badges con paginación */
 export function useGetApiBadges<TData = Awaited<ReturnType<typeof getApiBadges>>, TError = ErrorType<GetApiBadges400 | GetApiBadges401 | GetApiBadges500>>(
  params?: GetApiBadgesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBadges>>, TError, TData>> & Pick<
@@ -189,21 +181,21 @@ export function useGetApiBadges<TData = Awaited<ReturnType<typeof getApiBadges>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadges>>, TError> }
 /** Listar todos los badges con paginación */
 export function useGetApiBadges<TData = Awaited<ReturnType<typeof getApiBadges>>, TError = ErrorType<GetApiBadges400 | GetApiBadges401 | GetApiBadges500>>(
  params?: GetApiBadgesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBadges>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadges>>, TError> }
 /** Listar todos los badges con paginación */
 export function useGetApiBadges<TData = Awaited<ReturnType<typeof getApiBadges>>, TError = ErrorType<GetApiBadges400 | GetApiBadges401 | GetApiBadges500>>(
  params?: GetApiBadgesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBadges>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadges>>, TError> } {
 
   const queryOptions = getGetApiBadgesQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadges>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -228,7 +220,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBadges>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBadges>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadges>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiBadgesSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiBadges>>>
@@ -239,26 +231,26 @@ export type GetApiBadgesSuspenseQueryError = ErrorType<GetApiBadges400 | GetApiB
 export function useGetApiBadgesSuspense<TData = Awaited<ReturnType<typeof getApiBadges>>, TError = ErrorType<GetApiBadges400 | GetApiBadges401 | GetApiBadges500>>(
  params: undefined |  GetApiBadgesParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBadges>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadges>>, TError> }
 /** Listar todos los badges con paginación */
 export function useGetApiBadgesSuspense<TData = Awaited<ReturnType<typeof getApiBadges>>, TError = ErrorType<GetApiBadges400 | GetApiBadges401 | GetApiBadges500>>(
  params?: GetApiBadgesParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBadges>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadges>>, TError> }
 /** Listar todos los badges con paginación */
 export function useGetApiBadgesSuspense<TData = Awaited<ReturnType<typeof getApiBadges>>, TError = ErrorType<GetApiBadges400 | GetApiBadges401 | GetApiBadges500>>(
  params?: GetApiBadgesParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBadges>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadges>>, TError> }
 /** Listar todos los badges con paginación */
 export function useGetApiBadgesSuspense<TData = Awaited<ReturnType<typeof getApiBadges>>, TError = ErrorType<GetApiBadges400 | GetApiBadges401 | GetApiBadges500>>(
  params?: GetApiBadgesParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBadges>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadges>>, TError> } {
 
   const queryOptions = getGetApiBadgesSuspenseQueryOptions(params,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadges>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -267,35 +259,6 @@ export function useGetApiBadgesSuspense<TData = Awaited<ReturnType<typeof getApi
 
 
 
-
-export type postApiBadgesResponse200 = {
-  data: PostApiBadges200
-  status: 200
-}
-
-export type postApiBadgesResponse400 = {
-  data: PostApiBadges400
-  status: 400
-}
-
-export type postApiBadgesResponse401 = {
-  data: PostApiBadges401
-  status: 401
-}
-
-export type postApiBadgesResponse500 = {
-  data: PostApiBadges500
-  status: 500
-}
-
-export type postApiBadgesResponseSuccess = (postApiBadgesResponse200) & {
-  headers: Headers;
-};
-export type postApiBadgesResponseError = (postApiBadgesResponse400 | postApiBadgesResponse401 | postApiBadgesResponse500) & {
-  headers: Headers;
-};
-
-export type postApiBadgesResponse = (postApiBadgesResponseSuccess | postApiBadgesResponseError)
 
 export const getPostApiBadgesUrl = () => {
 
@@ -308,27 +271,13 @@ export const getPostApiBadgesUrl = () => {
 /**
  * Crear un nuevo badge
  */
-export const postApiBadges = async (postApiBadgesBody: PostApiBadgesBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiBadgesResponse> => {
+export const postApiBadges = async (postApiBadgesBody: PostApiBadgesBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiBadges200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiBadgesResponse>(getPostApiBadgesUrl(),
+  return apiClient<PostApiBadges200>(getPostApiBadgesUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiBadgesBody)
   }
 );}
@@ -382,36 +331,7 @@ export const usePostApiBadges = <TError = ErrorType<PostApiBadges400 | PostApiBa
       > => {
       return useMutation(getPostApiBadgesMutationOptions(options), queryClient);
     }
-    export type getApiBadgesIdResponse200 = {
-  data: GetApiBadgesId200
-  status: 200
-}
-
-export type getApiBadgesIdResponse400 = {
-  data: GetApiBadgesId400
-  status: 400
-}
-
-export type getApiBadgesIdResponse401 = {
-  data: GetApiBadgesId401
-  status: 401
-}
-
-export type getApiBadgesIdResponse500 = {
-  data: GetApiBadgesId500
-  status: 500
-}
-
-export type getApiBadgesIdResponseSuccess = (getApiBadgesIdResponse200) & {
-  headers: Headers;
-};
-export type getApiBadgesIdResponseError = (getApiBadgesIdResponse400 | getApiBadgesIdResponse401 | getApiBadgesIdResponse500) & {
-  headers: Headers;
-};
-
-export type getApiBadgesIdResponse = (getApiBadgesIdResponseSuccess | getApiBadgesIdResponseError)
-
-export const getGetApiBadgesIdUrl = (id: string,) => {
+    export const getGetApiBadgesIdUrl = (id: string,) => {
 
 
 
@@ -421,10 +341,11 @@ export const getGetApiBadgesIdUrl = (id: string,) => {
 
 /**
  * Obtener detalles de un badge por ID
+ * @param id ID del Badge
  */
-export const getApiBadgesId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<getApiBadgesIdResponse> => {
+export const getApiBadgesId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<GetApiBadgesId200> => {
 
-  return apiClient<getApiBadgesIdResponse>(getGetApiBadgesIdUrl(id),
+  return apiClient<GetApiBadgesId200>(getGetApiBadgesIdUrl(id),
   {
     ...options,
     method: 'GET'
@@ -438,9 +359,10 @@ export const getApiBadgesId = async (id: string, options?: Parameters<typeof api
 
 
 export const getGetApiBadgesIdQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/badges/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiBadgesId>>, ErrorType<GetApiBadgesId400 | GetApiBadgesId401 | GetApiBadgesId500>>;
     }
 
 
@@ -459,14 +381,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiBadgesId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiBadgesId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadgesId>>, TError> }
 }
 
 export type GetApiBadgesIdQueryResult = NonNullable<Awaited<ReturnType<typeof getApiBadgesId>>>
 export type GetApiBadgesIdQueryError = ErrorType<GetApiBadgesId400 | GetApiBadgesId401 | GetApiBadgesId500>
 
 
-/** Obtener detalles de un badge por ID */
+/**
+ * Obtener detalles de un badge por ID
+ * @param id ID del Badge
+ */
 export function useGetApiBadgesId<TData = Awaited<ReturnType<typeof getApiBadgesId>>, TError = ErrorType<GetApiBadgesId400 | GetApiBadgesId401 | GetApiBadgesId500>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBadgesId>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -476,8 +401,11 @@ export function useGetApiBadgesId<TData = Awaited<ReturnType<typeof getApiBadges
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un badge por ID */
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadgesId>>, TError> }
+/**
+ * Obtener detalles de un badge por ID
+ * @param id ID del Badge
+ */
 export function useGetApiBadgesId<TData = Awaited<ReturnType<typeof getApiBadgesId>>, TError = ErrorType<GetApiBadgesId400 | GetApiBadgesId401 | GetApiBadgesId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBadgesId>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -487,21 +415,27 @@ export function useGetApiBadgesId<TData = Awaited<ReturnType<typeof getApiBadges
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un badge por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadgesId>>, TError> }
+/**
+ * Obtener detalles de un badge por ID
+ * @param id ID del Badge
+ */
 export function useGetApiBadgesId<TData = Awaited<ReturnType<typeof getApiBadgesId>>, TError = ErrorType<GetApiBadgesId400 | GetApiBadgesId401 | GetApiBadgesId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBadgesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un badge por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadgesId>>, TError> }
+/**
+ * Obtener detalles de un badge por ID
+ * @param id ID del Badge
+ */
 export function useGetApiBadgesId<TData = Awaited<ReturnType<typeof getApiBadgesId>>, TError = ErrorType<GetApiBadgesId400 | GetApiBadgesId401 | GetApiBadgesId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiBadgesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadgesId>>, TError> } {
 
   const queryOptions = getGetApiBadgesIdQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadgesId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -526,37 +460,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBadgesId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBadgesId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadgesId>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiBadgesIdSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiBadgesId>>>
 export type GetApiBadgesIdSuspenseQueryError = ErrorType<GetApiBadgesId400 | GetApiBadgesId401 | GetApiBadgesId500>
 
 
-/** Obtener detalles de un badge por ID */
+/**
+ * Obtener detalles de un badge por ID
+ * @param id ID del Badge
+ */
 export function useGetApiBadgesIdSuspense<TData = Awaited<ReturnType<typeof getApiBadgesId>>, TError = ErrorType<GetApiBadgesId400 | GetApiBadgesId401 | GetApiBadgesId500>>(
  id: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBadgesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un badge por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadgesId>>, TError> }
+/**
+ * Obtener detalles de un badge por ID
+ * @param id ID del Badge
+ */
 export function useGetApiBadgesIdSuspense<TData = Awaited<ReturnType<typeof getApiBadgesId>>, TError = ErrorType<GetApiBadgesId400 | GetApiBadgesId401 | GetApiBadgesId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBadgesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un badge por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadgesId>>, TError> }
+/**
+ * Obtener detalles de un badge por ID
+ * @param id ID del Badge
+ */
 export function useGetApiBadgesIdSuspense<TData = Awaited<ReturnType<typeof getApiBadgesId>>, TError = ErrorType<GetApiBadgesId400 | GetApiBadgesId401 | GetApiBadgesId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBadgesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un badge por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadgesId>>, TError> }
+/**
+ * Obtener detalles de un badge por ID
+ * @param id ID del Badge
+ */
 export function useGetApiBadgesIdSuspense<TData = Awaited<ReturnType<typeof getApiBadgesId>>, TError = ErrorType<GetApiBadgesId400 | GetApiBadgesId401 | GetApiBadgesId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiBadgesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadgesId>>, TError> } {
 
   const queryOptions = getGetApiBadgesIdSuspenseQueryOptions(id,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiBadgesId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -565,35 +511,6 @@ export function useGetApiBadgesIdSuspense<TData = Awaited<ReturnType<typeof getA
 
 
 
-
-export type putApiBadgesIdResponse200 = {
-  data: PutApiBadgesId200
-  status: 200
-}
-
-export type putApiBadgesIdResponse400 = {
-  data: PutApiBadgesId400
-  status: 400
-}
-
-export type putApiBadgesIdResponse401 = {
-  data: PutApiBadgesId401
-  status: 401
-}
-
-export type putApiBadgesIdResponse500 = {
-  data: PutApiBadgesId500
-  status: 500
-}
-
-export type putApiBadgesIdResponseSuccess = (putApiBadgesIdResponse200) & {
-  headers: Headers;
-};
-export type putApiBadgesIdResponseError = (putApiBadgesIdResponse400 | putApiBadgesIdResponse401 | putApiBadgesIdResponse500) & {
-  headers: Headers;
-};
-
-export type putApiBadgesIdResponse = (putApiBadgesIdResponseSuccess | putApiBadgesIdResponseError)
 
 export const getPutApiBadgesIdUrl = (id: string,) => {
 
@@ -605,29 +522,16 @@ export const getPutApiBadgesIdUrl = (id: string,) => {
 
 /**
  * Actualizar un badge existente por ID
+ * @param id ID del Badge
  */
 export const putApiBadgesId = async (id: string,
-    putApiBadgesIdBody: PutApiBadgesIdBody, options?: Parameters<typeof apiClient>[1]): Promise<putApiBadgesIdResponse> => {
+    putApiBadgesIdBody: PutApiBadgesIdBody, options?: Parameters<typeof apiClient>[1]): Promise<PutApiBadgesId200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<putApiBadgesIdResponse>(getPutApiBadgesIdUrl(id),
+  return apiClient<PutApiBadgesId200>(getPutApiBadgesIdUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(putApiBadgesIdBody)
   }
 );}
@@ -668,7 +572,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutApiBadgesIdMutationResult = NonNullable<Awaited<ReturnType<typeof putApiBadgesId>>>
     export type PutApiBadgesIdMutationBody = BodyType<PutApiBadgesIdBody>
     export type PutApiBadgesIdMutationError = ErrorType<PutApiBadgesId400 | PutApiBadgesId401 | PutApiBadgesId500>
-    export type PutApiBadgesIdMutationVariables = {id: string;data: BodyType<PutApiBadgesIdBody>}
+    export type PutApiBadgesIdMutationVariables = {
+/** ID del Badge */
+id: string;data: BodyType<PutApiBadgesIdBody>}
 
     /** Actualizar un badge existente por ID */
 export const usePutApiBadgesId = <TError = ErrorType<PutApiBadgesId400 | PutApiBadgesId401 | PutApiBadgesId500>,
@@ -681,36 +587,7 @@ export const usePutApiBadgesId = <TError = ErrorType<PutApiBadgesId400 | PutApiB
       > => {
       return useMutation(getPutApiBadgesIdMutationOptions(options), queryClient);
     }
-    export type deleteApiBadgesIdResponse200 = {
-  data: DeleteApiBadgesId200
-  status: 200
-}
-
-export type deleteApiBadgesIdResponse400 = {
-  data: DeleteApiBadgesId400
-  status: 400
-}
-
-export type deleteApiBadgesIdResponse401 = {
-  data: DeleteApiBadgesId401
-  status: 401
-}
-
-export type deleteApiBadgesIdResponse500 = {
-  data: DeleteApiBadgesId500
-  status: 500
-}
-
-export type deleteApiBadgesIdResponseSuccess = (deleteApiBadgesIdResponse200) & {
-  headers: Headers;
-};
-export type deleteApiBadgesIdResponseError = (deleteApiBadgesIdResponse400 | deleteApiBadgesIdResponse401 | deleteApiBadgesIdResponse500) & {
-  headers: Headers;
-};
-
-export type deleteApiBadgesIdResponse = (deleteApiBadgesIdResponseSuccess | deleteApiBadgesIdResponseError)
-
-export const getDeleteApiBadgesIdUrl = (id: string,) => {
+    export const getDeleteApiBadgesIdUrl = (id: string,) => {
 
 
 
@@ -720,10 +597,11 @@ export const getDeleteApiBadgesIdUrl = (id: string,) => {
 
 /**
  * Eliminar un badge por ID
+ * @param id ID del Badge
  */
-export const deleteApiBadgesId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<deleteApiBadgesIdResponse> => {
+export const deleteApiBadgesId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<DeleteApiBadgesId200> => {
 
-  return apiClient<deleteApiBadgesIdResponse>(getDeleteApiBadgesIdUrl(id),
+  return apiClient<DeleteApiBadgesId200>(getDeleteApiBadgesIdUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -768,7 +646,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteApiBadgesIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiBadgesId>>>
 
     export type DeleteApiBadgesIdMutationError = ErrorType<DeleteApiBadgesId400 | DeleteApiBadgesId401 | DeleteApiBadgesId500>
-    export type DeleteApiBadgesIdMutationVariables = {id: string}
+    export type DeleteApiBadgesIdMutationVariables = {
+/** ID del Badge */
+id: string}
 
     /** Eliminar un badge por ID */
 export const useDeleteApiBadgesId = <TError = ErrorType<DeleteApiBadgesId400 | DeleteApiBadgesId401 | DeleteApiBadgesId500>,

@@ -21,7 +21,8 @@ export type DeleteApiPlannedPaymentsId200 = {
   addWithdrawal: boolean;
   account: DeleteApiPlannedPaymentsId200Account;
   category: DeleteApiPlannedPaymentsId200Category;
-  investment: DeleteApiPlannedPaymentsId200Investment;
+  /** @nullable */
+  investment?: DeleteApiPlannedPaymentsId200Investment;
   userId: string;
   createdAt: string;
   updatedAt: string;

@@ -61,6 +61,26 @@ import type { ErrorType , BodyType } from '../../../lib/api-client/api-client';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -76,35 +96,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
-
-export type getApiEventsResponse200 = {
-  data: GetApiEvents200
-  status: 200
-}
-
-export type getApiEventsResponse400 = {
-  data: GetApiEvents400
-  status: 400
-}
-
-export type getApiEventsResponse401 = {
-  data: GetApiEvents401
-  status: 401
-}
-
-export type getApiEventsResponse500 = {
-  data: GetApiEvents500
-  status: 500
-}
-
-export type getApiEventsResponseSuccess = (getApiEventsResponse200) & {
-  headers: Headers;
-};
-export type getApiEventsResponseError = (getApiEventsResponse400 | getApiEventsResponse401 | getApiEventsResponse500) & {
-  headers: Headers;
-};
-
-export type getApiEventsResponse = (getApiEventsResponseSuccess | getApiEventsResponseError)
 
 export const getGetApiEventsUrl = (params?: GetApiEventsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -124,9 +115,9 @@ export const getGetApiEventsUrl = (params?: GetApiEventsParams,) => {
 /**
  * Listar todos los eventos con paginación
  */
-export const getApiEvents = async (params?: GetApiEventsParams, options?: Parameters<typeof apiClient>[1]): Promise<getApiEventsResponse> => {
+export const getApiEvents = async (params?: GetApiEventsParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiEvents200> => {
 
-  return apiClient<getApiEventsResponse>(getGetApiEventsUrl(params),
+  return apiClient<GetApiEvents200>(getGetApiEventsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -140,9 +131,10 @@ export const getApiEvents = async (params?: GetApiEventsParams, options?: Parame
 
 
 export const getGetApiEventsQueryKey = (params?: GetApiEventsParams,) => {
-    return [
+    const queryKey = [
     `/api/events/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiEvents>>, ErrorType<GetApiEvents400 | GetApiEvents401 | GetApiEvents500>>;
     }
 
 
@@ -161,7 +153,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiEvents>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiEvents>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEvents>>, TError> }
 }
 
 export type GetApiEventsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiEvents>>>
@@ -178,7 +170,7 @@ export function useGetApiEvents<TData = Awaited<ReturnType<typeof getApiEvents>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEvents>>, TError> }
 /** Listar todos los eventos con paginación */
 export function useGetApiEvents<TData = Awaited<ReturnType<typeof getApiEvents>>, TError = ErrorType<GetApiEvents400 | GetApiEvents401 | GetApiEvents500>>(
  params?: GetApiEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiEvents>>, TError, TData>> & Pick<
@@ -189,21 +181,21 @@ export function useGetApiEvents<TData = Awaited<ReturnType<typeof getApiEvents>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEvents>>, TError> }
 /** Listar todos los eventos con paginación */
 export function useGetApiEvents<TData = Awaited<ReturnType<typeof getApiEvents>>, TError = ErrorType<GetApiEvents400 | GetApiEvents401 | GetApiEvents500>>(
  params?: GetApiEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiEvents>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEvents>>, TError> }
 /** Listar todos los eventos con paginación */
 export function useGetApiEvents<TData = Awaited<ReturnType<typeof getApiEvents>>, TError = ErrorType<GetApiEvents400 | GetApiEvents401 | GetApiEvents500>>(
  params?: GetApiEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiEvents>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEvents>>, TError> } {
 
   const queryOptions = getGetApiEventsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEvents>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -228,7 +220,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiEvents>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiEvents>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEvents>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiEventsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiEvents>>>
@@ -239,26 +231,26 @@ export type GetApiEventsSuspenseQueryError = ErrorType<GetApiEvents400 | GetApiE
 export function useGetApiEventsSuspense<TData = Awaited<ReturnType<typeof getApiEvents>>, TError = ErrorType<GetApiEvents400 | GetApiEvents401 | GetApiEvents500>>(
  params: undefined |  GetApiEventsParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiEvents>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEvents>>, TError> }
 /** Listar todos los eventos con paginación */
 export function useGetApiEventsSuspense<TData = Awaited<ReturnType<typeof getApiEvents>>, TError = ErrorType<GetApiEvents400 | GetApiEvents401 | GetApiEvents500>>(
  params?: GetApiEventsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiEvents>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEvents>>, TError> }
 /** Listar todos los eventos con paginación */
 export function useGetApiEventsSuspense<TData = Awaited<ReturnType<typeof getApiEvents>>, TError = ErrorType<GetApiEvents400 | GetApiEvents401 | GetApiEvents500>>(
  params?: GetApiEventsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiEvents>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEvents>>, TError> }
 /** Listar todos los eventos con paginación */
 export function useGetApiEventsSuspense<TData = Awaited<ReturnType<typeof getApiEvents>>, TError = ErrorType<GetApiEvents400 | GetApiEvents401 | GetApiEvents500>>(
  params?: GetApiEventsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiEvents>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEvents>>, TError> } {
 
   const queryOptions = getGetApiEventsSuspenseQueryOptions(params,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEvents>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -267,35 +259,6 @@ export function useGetApiEventsSuspense<TData = Awaited<ReturnType<typeof getApi
 
 
 
-
-export type postApiEventsResponse200 = {
-  data: PostApiEvents200
-  status: 200
-}
-
-export type postApiEventsResponse400 = {
-  data: PostApiEvents400
-  status: 400
-}
-
-export type postApiEventsResponse401 = {
-  data: PostApiEvents401
-  status: 401
-}
-
-export type postApiEventsResponse500 = {
-  data: PostApiEvents500
-  status: 500
-}
-
-export type postApiEventsResponseSuccess = (postApiEventsResponse200) & {
-  headers: Headers;
-};
-export type postApiEventsResponseError = (postApiEventsResponse400 | postApiEventsResponse401 | postApiEventsResponse500) & {
-  headers: Headers;
-};
-
-export type postApiEventsResponse = (postApiEventsResponseSuccess | postApiEventsResponseError)
 
 export const getPostApiEventsUrl = () => {
 
@@ -308,27 +271,13 @@ export const getPostApiEventsUrl = () => {
 /**
  * Crear un nuevo evento
  */
-export const postApiEvents = async (postApiEventsBody: PostApiEventsBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiEventsResponse> => {
+export const postApiEvents = async (postApiEventsBody: PostApiEventsBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiEvents200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiEventsResponse>(getPostApiEventsUrl(),
+  return apiClient<PostApiEvents200>(getPostApiEventsUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiEventsBody)
   }
 );}
@@ -382,36 +331,7 @@ export const usePostApiEvents = <TError = ErrorType<PostApiEvents400 | PostApiEv
       > => {
       return useMutation(getPostApiEventsMutationOptions(options), queryClient);
     }
-    export type getApiEventsIdResponse200 = {
-  data: GetApiEventsId200
-  status: 200
-}
-
-export type getApiEventsIdResponse400 = {
-  data: GetApiEventsId400
-  status: 400
-}
-
-export type getApiEventsIdResponse401 = {
-  data: GetApiEventsId401
-  status: 401
-}
-
-export type getApiEventsIdResponse500 = {
-  data: GetApiEventsId500
-  status: 500
-}
-
-export type getApiEventsIdResponseSuccess = (getApiEventsIdResponse200) & {
-  headers: Headers;
-};
-export type getApiEventsIdResponseError = (getApiEventsIdResponse400 | getApiEventsIdResponse401 | getApiEventsIdResponse500) & {
-  headers: Headers;
-};
-
-export type getApiEventsIdResponse = (getApiEventsIdResponseSuccess | getApiEventsIdResponseError)
-
-export const getGetApiEventsIdUrl = (id: string,) => {
+    export const getGetApiEventsIdUrl = (id: string,) => {
 
 
 
@@ -421,10 +341,11 @@ export const getGetApiEventsIdUrl = (id: string,) => {
 
 /**
  * Obtener detalles de un evento por ID
+ * @param id ID del Evento
  */
-export const getApiEventsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<getApiEventsIdResponse> => {
+export const getApiEventsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<GetApiEventsId200> => {
 
-  return apiClient<getApiEventsIdResponse>(getGetApiEventsIdUrl(id),
+  return apiClient<GetApiEventsId200>(getGetApiEventsIdUrl(id),
   {
     ...options,
     method: 'GET'
@@ -438,9 +359,10 @@ export const getApiEventsId = async (id: string, options?: Parameters<typeof api
 
 
 export const getGetApiEventsIdQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/events/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiEventsId>>, ErrorType<GetApiEventsId400 | GetApiEventsId401 | GetApiEventsId500>>;
     }
 
 
@@ -459,14 +381,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiEventsId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiEventsId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEventsId>>, TError> }
 }
 
 export type GetApiEventsIdQueryResult = NonNullable<Awaited<ReturnType<typeof getApiEventsId>>>
 export type GetApiEventsIdQueryError = ErrorType<GetApiEventsId400 | GetApiEventsId401 | GetApiEventsId500>
 
 
-/** Obtener detalles de un evento por ID */
+/**
+ * Obtener detalles de un evento por ID
+ * @param id ID del Evento
+ */
 export function useGetApiEventsId<TData = Awaited<ReturnType<typeof getApiEventsId>>, TError = ErrorType<GetApiEventsId400 | GetApiEventsId401 | GetApiEventsId500>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiEventsId>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -476,8 +401,11 @@ export function useGetApiEventsId<TData = Awaited<ReturnType<typeof getApiEvents
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un evento por ID */
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEventsId>>, TError> }
+/**
+ * Obtener detalles de un evento por ID
+ * @param id ID del Evento
+ */
 export function useGetApiEventsId<TData = Awaited<ReturnType<typeof getApiEventsId>>, TError = ErrorType<GetApiEventsId400 | GetApiEventsId401 | GetApiEventsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiEventsId>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -487,21 +415,27 @@ export function useGetApiEventsId<TData = Awaited<ReturnType<typeof getApiEvents
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un evento por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEventsId>>, TError> }
+/**
+ * Obtener detalles de un evento por ID
+ * @param id ID del Evento
+ */
 export function useGetApiEventsId<TData = Awaited<ReturnType<typeof getApiEventsId>>, TError = ErrorType<GetApiEventsId400 | GetApiEventsId401 | GetApiEventsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiEventsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un evento por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEventsId>>, TError> }
+/**
+ * Obtener detalles de un evento por ID
+ * @param id ID del Evento
+ */
 export function useGetApiEventsId<TData = Awaited<ReturnType<typeof getApiEventsId>>, TError = ErrorType<GetApiEventsId400 | GetApiEventsId401 | GetApiEventsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiEventsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEventsId>>, TError> } {
 
   const queryOptions = getGetApiEventsIdQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEventsId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -526,37 +460,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiEventsId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiEventsId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEventsId>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiEventsIdSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiEventsId>>>
 export type GetApiEventsIdSuspenseQueryError = ErrorType<GetApiEventsId400 | GetApiEventsId401 | GetApiEventsId500>
 
 
-/** Obtener detalles de un evento por ID */
+/**
+ * Obtener detalles de un evento por ID
+ * @param id ID del Evento
+ */
 export function useGetApiEventsIdSuspense<TData = Awaited<ReturnType<typeof getApiEventsId>>, TError = ErrorType<GetApiEventsId400 | GetApiEventsId401 | GetApiEventsId500>>(
  id: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiEventsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un evento por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEventsId>>, TError> }
+/**
+ * Obtener detalles de un evento por ID
+ * @param id ID del Evento
+ */
 export function useGetApiEventsIdSuspense<TData = Awaited<ReturnType<typeof getApiEventsId>>, TError = ErrorType<GetApiEventsId400 | GetApiEventsId401 | GetApiEventsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiEventsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un evento por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEventsId>>, TError> }
+/**
+ * Obtener detalles de un evento por ID
+ * @param id ID del Evento
+ */
 export function useGetApiEventsIdSuspense<TData = Awaited<ReturnType<typeof getApiEventsId>>, TError = ErrorType<GetApiEventsId400 | GetApiEventsId401 | GetApiEventsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiEventsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un evento por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEventsId>>, TError> }
+/**
+ * Obtener detalles de un evento por ID
+ * @param id ID del Evento
+ */
 export function useGetApiEventsIdSuspense<TData = Awaited<ReturnType<typeof getApiEventsId>>, TError = ErrorType<GetApiEventsId400 | GetApiEventsId401 | GetApiEventsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiEventsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEventsId>>, TError> } {
 
   const queryOptions = getGetApiEventsIdSuspenseQueryOptions(id,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiEventsId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -565,35 +511,6 @@ export function useGetApiEventsIdSuspense<TData = Awaited<ReturnType<typeof getA
 
 
 
-
-export type putApiEventsIdResponse200 = {
-  data: PutApiEventsId200
-  status: 200
-}
-
-export type putApiEventsIdResponse400 = {
-  data: PutApiEventsId400
-  status: 400
-}
-
-export type putApiEventsIdResponse401 = {
-  data: PutApiEventsId401
-  status: 401
-}
-
-export type putApiEventsIdResponse500 = {
-  data: PutApiEventsId500
-  status: 500
-}
-
-export type putApiEventsIdResponseSuccess = (putApiEventsIdResponse200) & {
-  headers: Headers;
-};
-export type putApiEventsIdResponseError = (putApiEventsIdResponse400 | putApiEventsIdResponse401 | putApiEventsIdResponse500) & {
-  headers: Headers;
-};
-
-export type putApiEventsIdResponse = (putApiEventsIdResponseSuccess | putApiEventsIdResponseError)
 
 export const getPutApiEventsIdUrl = (id: string,) => {
 
@@ -605,29 +522,16 @@ export const getPutApiEventsIdUrl = (id: string,) => {
 
 /**
  * Actualizar un evento existente por ID
+ * @param id ID del Evento
  */
 export const putApiEventsId = async (id: string,
-    putApiEventsIdBody: PutApiEventsIdBody, options?: Parameters<typeof apiClient>[1]): Promise<putApiEventsIdResponse> => {
+    putApiEventsIdBody: PutApiEventsIdBody, options?: Parameters<typeof apiClient>[1]): Promise<PutApiEventsId200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<putApiEventsIdResponse>(getPutApiEventsIdUrl(id),
+  return apiClient<PutApiEventsId200>(getPutApiEventsIdUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(putApiEventsIdBody)
   }
 );}
@@ -668,7 +572,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutApiEventsIdMutationResult = NonNullable<Awaited<ReturnType<typeof putApiEventsId>>>
     export type PutApiEventsIdMutationBody = BodyType<PutApiEventsIdBody>
     export type PutApiEventsIdMutationError = ErrorType<PutApiEventsId400 | PutApiEventsId401 | PutApiEventsId500>
-    export type PutApiEventsIdMutationVariables = {id: string;data: BodyType<PutApiEventsIdBody>}
+    export type PutApiEventsIdMutationVariables = {
+/** ID del Evento */
+id: string;data: BodyType<PutApiEventsIdBody>}
 
     /** Actualizar un evento existente por ID */
 export const usePutApiEventsId = <TError = ErrorType<PutApiEventsId400 | PutApiEventsId401 | PutApiEventsId500>,
@@ -681,36 +587,7 @@ export const usePutApiEventsId = <TError = ErrorType<PutApiEventsId400 | PutApiE
       > => {
       return useMutation(getPutApiEventsIdMutationOptions(options), queryClient);
     }
-    export type deleteApiEventsIdResponse200 = {
-  data: DeleteApiEventsId200
-  status: 200
-}
-
-export type deleteApiEventsIdResponse400 = {
-  data: DeleteApiEventsId400
-  status: 400
-}
-
-export type deleteApiEventsIdResponse401 = {
-  data: DeleteApiEventsId401
-  status: 401
-}
-
-export type deleteApiEventsIdResponse500 = {
-  data: DeleteApiEventsId500
-  status: 500
-}
-
-export type deleteApiEventsIdResponseSuccess = (deleteApiEventsIdResponse200) & {
-  headers: Headers;
-};
-export type deleteApiEventsIdResponseError = (deleteApiEventsIdResponse400 | deleteApiEventsIdResponse401 | deleteApiEventsIdResponse500) & {
-  headers: Headers;
-};
-
-export type deleteApiEventsIdResponse = (deleteApiEventsIdResponseSuccess | deleteApiEventsIdResponseError)
-
-export const getDeleteApiEventsIdUrl = (id: string,) => {
+    export const getDeleteApiEventsIdUrl = (id: string,) => {
 
 
 
@@ -720,10 +597,11 @@ export const getDeleteApiEventsIdUrl = (id: string,) => {
 
 /**
  * Eliminar un evento por ID
+ * @param id ID del Evento
  */
-export const deleteApiEventsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<deleteApiEventsIdResponse> => {
+export const deleteApiEventsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<DeleteApiEventsId200> => {
 
-  return apiClient<deleteApiEventsIdResponse>(getDeleteApiEventsIdUrl(id),
+  return apiClient<DeleteApiEventsId200>(getDeleteApiEventsIdUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -768,7 +646,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteApiEventsIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiEventsId>>>
 
     export type DeleteApiEventsIdMutationError = ErrorType<DeleteApiEventsId400 | DeleteApiEventsId401 | DeleteApiEventsId500>
-    export type DeleteApiEventsIdMutationVariables = {id: string}
+    export type DeleteApiEventsIdMutationVariables = {
+/** ID del Evento */
+id: string}
 
     /** Eliminar un evento por ID */
 export const useDeleteApiEventsId = <TError = ErrorType<DeleteApiEventsId400 | DeleteApiEventsId401 | DeleteApiEventsId500>,

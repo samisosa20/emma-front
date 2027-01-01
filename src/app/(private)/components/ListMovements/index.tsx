@@ -34,23 +34,33 @@ const ListMovements = memo(({
   setPage,
   keyTitle,
 }: listMovements) => {
-  let previousDate: string | null = null;
   const { Typography, Button, CategoryIcon } = useComponents();
+  const formattedMovements = (listMovements ?? []).reduce<
+    Array<{
+      movement: GetApiMovements200ContentItem;
+      isNewDay: boolean;
+      humanDate: string;
+    }>
+  >((acc, movement) => {
+    const purchaseDate = new Date(movement.datePurchase);
+    const currentDate = ymdFormatter.format(purchaseDate);
+    const prevDate =
+      acc.length > 0
+        ? ymdFormatter.format(new Date(acc[acc.length - 1].movement.datePurchase))
+        : null;
+    acc.push({
+      movement,
+      isNewDay: currentDate !== prevDate,
+      humanDate: dateFormatter.format(purchaseDate),
+    });
+    return acc;
+  }, []);
+
   return (
     <div className="mt-6 max-h-[65vh] overflow-y-auto">
-      {listMovements?.map(
-        (movement: GetApiMovements200ContentItem, index: number) => {
-          /**
-           * ⚡ Bolt Optimization: Reuse Date object and cached formatters.
-           * 🎯 Problem: new Date() was called twice per iteration in the render loop.
-           * 📊 Impact: Saves redundant allocations and CPU cycles during list rendering.
-           */
-          const purchaseDate = new Date(movement.datePurchase);
-          const currentDate = ymdFormatter.format(purchaseDate);
-          const isNewDay = currentDate !== previousDate;
-          previousDate = currentDate;
-
-          const humanDate = dateFormatter.format(purchaseDate);
+      {formattedMovements.map(
+        ({ movement, isNewDay, humanDate }, index: number) => {
+          const itemTitle = movement[keyTitle]?.name ?? "";
 
           return (
             <React.Fragment key={`${movement.id}-${index}`}>
@@ -65,7 +75,7 @@ const ListMovements = memo(({
               )}
               <Link
                 href={`/moves/${movement.id}`}
-                aria-label={`Ver detalles de ${movement[keyTitle].name} por ${movement.account.badge?.symbol}${getCurrencyFormatter(movement.account.badge?.code, movement.amount)}`}
+                aria-label={`Ver detalles de ${itemTitle} por ${movement.account.badge?.symbol}${getCurrencyFormatter(movement.account.badge?.code, movement.amount)}`}
               >
                 <div className="shadow-xs bg-slate-900/60 hover:bg-slate-800/70 border border-slate-800/80 hover:border-slate-700/80 rounded-xl py-3 px-3.5 mb-2 transition-all duration-150 group">
                   <div className="flex justify-between items-center">
@@ -76,7 +86,7 @@ const ListMovements = memo(({
                         size="sm"
                       />
                       <Typography variant="h5" className="text-sm font-medium text-slate-100 group-hover:text-emerald-400 transition-colors">
-                        {movement[keyTitle].name}
+                        {itemTitle}
                       </Typography>
                     </div>
                     <Typography

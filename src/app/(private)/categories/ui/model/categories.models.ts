@@ -30,7 +30,7 @@ export default function useCategoriesViewModel() {
    */
   const filteredCategories = useMemo(() => {
     return (
-      data?.content?.filter((category: { name: string; deletedAt: string | null }) => {
+      data?.content?.filter((category: { name?: string; deletedAt?: string | null }) => {
         const matchesSearch =
           search === "" ||
           category?.name?.toLowerCase()?.includes(search?.toLowerCase());

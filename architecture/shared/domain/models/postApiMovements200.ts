@@ -17,9 +17,11 @@ export type PostApiMovements200 = {
   datePurchase: string;
   category: PostApiMovements200Category;
   account: PostApiMovements200Account;
-  event: PostApiMovements200Event;
+  /** @nullable */
+  event?: PostApiMovements200Event;
   addWithdrawal: boolean;
-  investment: PostApiMovements200Investment;
+  /** @nullable */
+  investment?: PostApiMovements200Investment;
   userId: string;
   createdAt: string;
   updatedAt: string;

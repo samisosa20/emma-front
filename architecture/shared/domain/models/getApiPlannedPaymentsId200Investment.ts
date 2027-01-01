@@ -7,6 +7,9 @@
  */
 import type { GetApiPlannedPaymentsId200InvestmentBadge } from './getApiPlannedPaymentsId200InvestmentBadge';
 
+/**
+ * @nullable
+ */
 export type GetApiPlannedPaymentsId200Investment = {
   id?: string;
   name?: string;
@@ -20,4 +23,4 @@ export type GetApiPlannedPaymentsId200Investment = {
   totalRate?: string;
   createdAt?: string;
   updatedAt?: string;
-};
+} | null;

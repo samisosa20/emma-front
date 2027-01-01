@@ -88,27 +88,6 @@ export function formatDateISOToYMDHIS(dateStr: string) {
   return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 }
 
-function handleSendNotification() {
-  if ("serviceWorker" in navigator && "PushManager" in window) {
-    navigator.serviceWorker.getRegistration().then((registration) => {
-      if (registration && registration.active) {
-        registration.showNotification("¡PWA añadida!", {
-          body: "La PWA ha sido añadida a tu pantalla de inicio.",
-          icon: "/icon.png", // Reemplaza con la URL de tu ícono
-        });
-      } else {
-        alert(
-          "No se pudo encontrar un Service Worker activo. Asegúrate de que la PWA se está ejecutando."
-        );
-      }
-    });
-  } else {
-    alert(
-      "La funcionalidad de Service Worker o Push no está habilitada en este navegador."
-    );
-  }
-}
-
 export function handleAddToHomeScreen() {
   if ("beforeinstallprompt" in window) {
     const beforeInstallPromptEvent = new Event("beforeinstallprompt");

@@ -27,7 +27,7 @@ export default function Support(props: any) {
           <Controller
             name={"subject"}
             control={control}
-            render={({ field: { onChange, onBlur, value }, fieldState }) => (
+            render={({ field: { onChange, value }, fieldState }) => (
               <FormControl fieldState={fieldState} withLabel={true}>
                 <Input
                   type="text"
@@ -47,7 +47,7 @@ export default function Support(props: any) {
           <Controller
             name={"message"}
             control={control}
-            render={({ field: { onChange, onBlur, value }, fieldState }) => (
+            render={({ field: { onChange, value }, fieldState }) => (
               <FormControl fieldState={fieldState} withLabel={true}>
                 <Textarea
                   rows={5}

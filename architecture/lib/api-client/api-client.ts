@@ -43,7 +43,7 @@ async function handleRequestSuccess(request: InternalAxiosRequestConfig) {
           request.headers["X-Shared-Space"] = "true";
         }
       }
-    } catch (e) {
+    } catch  {
       // ignore
     }
   }
@@ -62,7 +62,7 @@ async function handleRequestSuccess(request: InternalAxiosRequestConfig) {
       if (allCookies) {
         request.headers["Cookie"] = allCookies;
       }
-    } catch (e) {
+    } catch  {
       // Contexto sin cookies (ej. build o procesos en segundo plano)
     }
   }
@@ -94,14 +94,20 @@ AXIOS_INSTANCE.interceptors.response.use(
 
 export const apiClient = <T>(
   url: string,
-  options: AxiosRequestConfig & { body?: any }
+  options: Omit<AxiosRequestConfig, "headers"> & {
+    body?: any;
+    headers?:
+      | RequestInit["headers"]
+      | Record<string, string | number | boolean | bigint | readonly string[] | undefined>;
+  }
 ): Promise<T> => {
   const source = Axios.CancelToken.source();
-  const { body, ...rest } = options;
+  const { body, headers, ...rest } = options;
 
   const promise = AXIOS_INSTANCE({
     url,
     ...rest,
+    headers: headers as AxiosRequestConfig["headers"],
     data: body || rest.data,
     cancelToken: source.token,
   }).then(({ data }) => data);

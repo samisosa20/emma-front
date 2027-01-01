@@ -9,4 +9,6 @@
 export type DeleteApiBudgetsId200Category = {
   id?: string;
   name?: string;
+  color?: string;
+  icon?: string;
 };

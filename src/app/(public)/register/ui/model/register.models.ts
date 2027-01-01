@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useForm, SubmitHandler } from "react-hook-form";
+import { useState, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -14,7 +14,6 @@ import { AuthApiAdapter } from "@@/infrastructure/auth-api.adapter";
 const useRegister = () => {
   const router = useRouter();
 
-  const [currencyOptions, setCurrencyOptions] = useState<any>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { handleSubmit, control } = useForm({
@@ -26,7 +25,7 @@ const useRegister = () => {
     },
   });
 
-  const { isLoading, data, isError } = useQuery({
+  const { isLoading, data } = useQuery({
     queryKey: ["listCurrency"],
     queryFn: async () => {
       const { getCurrency } = new AuthUseCase(
@@ -62,14 +61,16 @@ const useRegister = () => {
     mutation.mutate({ ...data, badge_id: data.badge_id.value });
   };
 
-  useEffect(() => {
-    if (data)
-      setCurrencyOptions(
-        data.map((currency: any) => {
-          return { value: currency.id, label: currency.code };
-        })
-      );
-  }, [data]);
+  const currencyOptions = useMemo(
+    () =>
+      data
+        ? data.map((currency: any) => ({
+            value: currency.id,
+            label: currency.code,
+          }))
+        : [],
+    [data],
+  );
 
   return {
     handleSubmit,

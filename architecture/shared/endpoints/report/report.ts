@@ -77,35 +77,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export type getApiReportsTypePeriodResponse200 = {
-  data: GetApiReportsTypePeriod200Item[]
-  status: 200
-}
-
-export type getApiReportsTypePeriodResponse400 = {
-  data: GetApiReportsTypePeriod400
-  status: 400
-}
-
-export type getApiReportsTypePeriodResponse401 = {
-  data: GetApiReportsTypePeriod401
-  status: 401
-}
-
-export type getApiReportsTypePeriodResponse500 = {
-  data: GetApiReportsTypePeriod500
-  status: 500
-}
-
-export type getApiReportsTypePeriodResponseSuccess = (getApiReportsTypePeriodResponse200) & {
-  headers: Headers;
-};
-export type getApiReportsTypePeriodResponseError = (getApiReportsTypePeriodResponse400 | getApiReportsTypePeriodResponse401 | getApiReportsTypePeriodResponse500) & {
-  headers: Headers;
-};
-
-export type getApiReportsTypePeriodResponse = (getApiReportsTypePeriodResponseSuccess | getApiReportsTypePeriodResponseError)
-
 export const getGetApiReportsTypePeriodUrl = (type: 'income' | 'expensive',
     period: 'daily' | 'weekly' | 'monthly' | 'yearly',
     params?: GetApiReportsTypePeriodParams,) => {
@@ -125,12 +96,14 @@ export const getGetApiReportsTypePeriodUrl = (type: 'income' | 'expensive',
 
 /**
  * Reporte de movimientos por periodo
+ * @param type Tipo de reporte (income o expensive)
+ * @param period Periodo de reporte (daily, weekly, monthly, yearly)
  */
 export const getApiReportsTypePeriod = async (type: 'income' | 'expensive',
     period: 'daily' | 'weekly' | 'monthly' | 'yearly',
-    params?: GetApiReportsTypePeriodParams, options?: Parameters<typeof apiClient>[1]): Promise<getApiReportsTypePeriodResponse> => {
+    params?: GetApiReportsTypePeriodParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiReportsTypePeriod200Item[]> => {
 
-  return apiClient<getApiReportsTypePeriodResponse>(getGetApiReportsTypePeriodUrl(type,period,params),
+  return apiClient<GetApiReportsTypePeriod200Item[]>(getGetApiReportsTypePeriodUrl(type,period,params),
   {
     ...options,
     method: 'GET'
@@ -146,9 +119,10 @@ export const getApiReportsTypePeriod = async (type: 'income' | 'expensive',
 export const getGetApiReportsTypePeriodQueryKey = (type: 'income' | 'expensive',
     period: 'daily' | 'weekly' | 'monthly' | 'yearly',
     params?: GetApiReportsTypePeriodParams,) => {
-    return [
+    const queryKey = [
     `/api/reports/${type}/${period}`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiReportsTypePeriod>>, ErrorType<GetApiReportsTypePeriod400 | GetApiReportsTypePeriod401 | GetApiReportsTypePeriod500>>;
     }
 
 
@@ -169,14 +143,18 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: type !== null && type !== undefined && period !== null && period !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: type !== null && type !== undefined && period !== null && period !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError> }
 }
 
 export type GetApiReportsTypePeriodQueryResult = NonNullable<Awaited<ReturnType<typeof getApiReportsTypePeriod>>>
 export type GetApiReportsTypePeriodQueryError = ErrorType<GetApiReportsTypePeriod400 | GetApiReportsTypePeriod401 | GetApiReportsTypePeriod500>
 
 
-/** Reporte de movimientos por periodo */
+/**
+ * Reporte de movimientos por periodo
+ * @param type Tipo de reporte (income o expensive)
+ * @param period Periodo de reporte (daily, weekly, monthly, yearly)
+ */
 export function useGetApiReportsTypePeriod<TData = Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError = ErrorType<GetApiReportsTypePeriod400 | GetApiReportsTypePeriod401 | GetApiReportsTypePeriod500>>(
  type: 'income' | 'expensive',
     period: 'daily' | 'weekly' | 'monthly' | 'yearly',
@@ -188,8 +166,12 @@ export function useGetApiReportsTypePeriod<TData = Awaited<ReturnType<typeof get
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Reporte de movimientos por periodo */
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError> }
+/**
+ * Reporte de movimientos por periodo
+ * @param type Tipo de reporte (income o expensive)
+ * @param period Periodo de reporte (daily, weekly, monthly, yearly)
+ */
 export function useGetApiReportsTypePeriod<TData = Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError = ErrorType<GetApiReportsTypePeriod400 | GetApiReportsTypePeriod401 | GetApiReportsTypePeriod500>>(
  type: 'income' | 'expensive',
     period: 'daily' | 'weekly' | 'monthly' | 'yearly',
@@ -201,25 +183,33 @@ export function useGetApiReportsTypePeriod<TData = Awaited<ReturnType<typeof get
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Reporte de movimientos por periodo */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError> }
+/**
+ * Reporte de movimientos por periodo
+ * @param type Tipo de reporte (income o expensive)
+ * @param period Periodo de reporte (daily, weekly, monthly, yearly)
+ */
 export function useGetApiReportsTypePeriod<TData = Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError = ErrorType<GetApiReportsTypePeriod400 | GetApiReportsTypePeriod401 | GetApiReportsTypePeriod500>>(
  type: 'income' | 'expensive',
     period: 'daily' | 'weekly' | 'monthly' | 'yearly',
     params?: GetApiReportsTypePeriodParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Reporte de movimientos por periodo */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError> }
+/**
+ * Reporte de movimientos por periodo
+ * @param type Tipo de reporte (income o expensive)
+ * @param period Periodo de reporte (daily, weekly, monthly, yearly)
+ */
 export function useGetApiReportsTypePeriod<TData = Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError = ErrorType<GetApiReportsTypePeriod400 | GetApiReportsTypePeriod401 | GetApiReportsTypePeriod500>>(
  type: 'income' | 'expensive',
     period: 'daily' | 'weekly' | 'monthly' | 'yearly',
     params?: GetApiReportsTypePeriodParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError> } {
 
   const queryOptions = getGetApiReportsTypePeriodQueryOptions(type,period,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -246,45 +236,61 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiReportsTypePeriodSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiReportsTypePeriod>>>
 export type GetApiReportsTypePeriodSuspenseQueryError = ErrorType<GetApiReportsTypePeriod400 | GetApiReportsTypePeriod401 | GetApiReportsTypePeriod500>
 
 
-/** Reporte de movimientos por periodo */
+/**
+ * Reporte de movimientos por periodo
+ * @param type Tipo de reporte (income o expensive)
+ * @param period Periodo de reporte (daily, weekly, monthly, yearly)
+ */
 export function useGetApiReportsTypePeriodSuspense<TData = Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError = ErrorType<GetApiReportsTypePeriod400 | GetApiReportsTypePeriod401 | GetApiReportsTypePeriod500>>(
  type: 'income' | 'expensive',
     period: 'daily' | 'weekly' | 'monthly' | 'yearly',
     params: undefined |  GetApiReportsTypePeriodParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Reporte de movimientos por periodo */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError> }
+/**
+ * Reporte de movimientos por periodo
+ * @param type Tipo de reporte (income o expensive)
+ * @param period Periodo de reporte (daily, weekly, monthly, yearly)
+ */
 export function useGetApiReportsTypePeriodSuspense<TData = Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError = ErrorType<GetApiReportsTypePeriod400 | GetApiReportsTypePeriod401 | GetApiReportsTypePeriod500>>(
  type: 'income' | 'expensive',
     period: 'daily' | 'weekly' | 'monthly' | 'yearly',
     params?: GetApiReportsTypePeriodParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Reporte de movimientos por periodo */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError> }
+/**
+ * Reporte de movimientos por periodo
+ * @param type Tipo de reporte (income o expensive)
+ * @param period Periodo de reporte (daily, weekly, monthly, yearly)
+ */
 export function useGetApiReportsTypePeriodSuspense<TData = Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError = ErrorType<GetApiReportsTypePeriod400 | GetApiReportsTypePeriod401 | GetApiReportsTypePeriod500>>(
  type: 'income' | 'expensive',
     period: 'daily' | 'weekly' | 'monthly' | 'yearly',
     params?: GetApiReportsTypePeriodParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Reporte de movimientos por periodo */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError> }
+/**
+ * Reporte de movimientos por periodo
+ * @param type Tipo de reporte (income o expensive)
+ * @param period Periodo de reporte (daily, weekly, monthly, yearly)
+ */
 export function useGetApiReportsTypePeriodSuspense<TData = Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError = ErrorType<GetApiReportsTypePeriod400 | GetApiReportsTypePeriod401 | GetApiReportsTypePeriod500>>(
  type: 'income' | 'expensive',
     period: 'daily' | 'weekly' | 'monthly' | 'yearly',
     params?: GetApiReportsTypePeriodParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError> } {
 
   const queryOptions = getGetApiReportsTypePeriodSuspenseQueryOptions(type,period,params,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsTypePeriod>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -293,35 +299,6 @@ export function useGetApiReportsTypePeriodSuspense<TData = Awaited<ReturnType<ty
 
 
 
-
-export type getApiReportsGeneralBalanceResponse200 = {
-  data: GetApiReportsGeneralBalance200Item[]
-  status: 200
-}
-
-export type getApiReportsGeneralBalanceResponse400 = {
-  data: GetApiReportsGeneralBalance400
-  status: 400
-}
-
-export type getApiReportsGeneralBalanceResponse401 = {
-  data: GetApiReportsGeneralBalance401
-  status: 401
-}
-
-export type getApiReportsGeneralBalanceResponse500 = {
-  data: GetApiReportsGeneralBalance500
-  status: 500
-}
-
-export type getApiReportsGeneralBalanceResponseSuccess = (getApiReportsGeneralBalanceResponse200) & {
-  headers: Headers;
-};
-export type getApiReportsGeneralBalanceResponseError = (getApiReportsGeneralBalanceResponse400 | getApiReportsGeneralBalanceResponse401 | getApiReportsGeneralBalanceResponse500) & {
-  headers: Headers;
-};
-
-export type getApiReportsGeneralBalanceResponse = (getApiReportsGeneralBalanceResponseSuccess | getApiReportsGeneralBalanceResponseError)
 
 export const getGetApiReportsGeneralBalanceUrl = () => {
 
@@ -334,9 +311,9 @@ export const getGetApiReportsGeneralBalanceUrl = () => {
 /**
  * Balance general del usuario
  */
-export const getApiReportsGeneralBalance = async ( options?: Parameters<typeof apiClient>[1]): Promise<getApiReportsGeneralBalanceResponse> => {
+export const getApiReportsGeneralBalance = async ( options?: Parameters<typeof apiClient>[1]): Promise<GetApiReportsGeneralBalance200Item[]> => {
 
-  return apiClient<getApiReportsGeneralBalanceResponse>(getGetApiReportsGeneralBalanceUrl(),
+  return apiClient<GetApiReportsGeneralBalance200Item[]>(getGetApiReportsGeneralBalanceUrl(),
   {
     ...options,
     method: 'GET'
@@ -350,9 +327,10 @@ export const getApiReportsGeneralBalance = async ( options?: Parameters<typeof a
 
 
 export const getGetApiReportsGeneralBalanceQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/reports/general-balance`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, ErrorType<GetApiReportsGeneralBalance400 | GetApiReportsGeneralBalance401 | GetApiReportsGeneralBalance500>>;
     }
 
 
@@ -371,7 +349,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError> }
 }
 
 export type GetApiReportsGeneralBalanceQueryResult = NonNullable<Awaited<ReturnType<typeof getApiReportsGeneralBalance>>>
@@ -388,7 +366,7 @@ export function useGetApiReportsGeneralBalance<TData = Awaited<ReturnType<typeof
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError> }
 /** Balance general del usuario */
 export function useGetApiReportsGeneralBalance<TData = Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError = ErrorType<GetApiReportsGeneralBalance400 | GetApiReportsGeneralBalance401 | GetApiReportsGeneralBalance500>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError, TData>> & Pick<
@@ -399,21 +377,21 @@ export function useGetApiReportsGeneralBalance<TData = Awaited<ReturnType<typeof
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError> }
 /** Balance general del usuario */
 export function useGetApiReportsGeneralBalance<TData = Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError = ErrorType<GetApiReportsGeneralBalance400 | GetApiReportsGeneralBalance401 | GetApiReportsGeneralBalance500>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError> }
 /** Balance general del usuario */
 export function useGetApiReportsGeneralBalance<TData = Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError = ErrorType<GetApiReportsGeneralBalance400 | GetApiReportsGeneralBalance401 | GetApiReportsGeneralBalance500>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError> } {
 
   const queryOptions = getGetApiReportsGeneralBalanceQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -438,7 +416,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiReportsGeneralBalanceSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiReportsGeneralBalance>>>
@@ -449,26 +427,26 @@ export type GetApiReportsGeneralBalanceSuspenseQueryError = ErrorType<GetApiRepo
 export function useGetApiReportsGeneralBalanceSuspense<TData = Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError = ErrorType<GetApiReportsGeneralBalance400 | GetApiReportsGeneralBalance401 | GetApiReportsGeneralBalance500>>(
   options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError> }
 /** Balance general del usuario */
 export function useGetApiReportsGeneralBalanceSuspense<TData = Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError = ErrorType<GetApiReportsGeneralBalance400 | GetApiReportsGeneralBalance401 | GetApiReportsGeneralBalance500>>(
   options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError> }
 /** Balance general del usuario */
 export function useGetApiReportsGeneralBalanceSuspense<TData = Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError = ErrorType<GetApiReportsGeneralBalance400 | GetApiReportsGeneralBalance401 | GetApiReportsGeneralBalance500>>(
   options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError> }
 /** Balance general del usuario */
 export function useGetApiReportsGeneralBalanceSuspense<TData = Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError = ErrorType<GetApiReportsGeneralBalance400 | GetApiReportsGeneralBalance401 | GetApiReportsGeneralBalance500>>(
   options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError> } {
 
   const queryOptions = getGetApiReportsGeneralBalanceSuspenseQueryOptions(options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsGeneralBalance>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -477,35 +455,6 @@ export function useGetApiReportsGeneralBalanceSuspense<TData = Awaited<ReturnTyp
 
 
 
-
-export type getApiReportsAccountIdBalanceResponse200 = {
-  data: GetApiReportsAccountIdBalance200
-  status: 200
-}
-
-export type getApiReportsAccountIdBalanceResponse400 = {
-  data: GetApiReportsAccountIdBalance400
-  status: 400
-}
-
-export type getApiReportsAccountIdBalanceResponse401 = {
-  data: GetApiReportsAccountIdBalance401
-  status: 401
-}
-
-export type getApiReportsAccountIdBalanceResponse500 = {
-  data: GetApiReportsAccountIdBalance500
-  status: 500
-}
-
-export type getApiReportsAccountIdBalanceResponseSuccess = (getApiReportsAccountIdBalanceResponse200) & {
-  headers: Headers;
-};
-export type getApiReportsAccountIdBalanceResponseError = (getApiReportsAccountIdBalanceResponse400 | getApiReportsAccountIdBalanceResponse401 | getApiReportsAccountIdBalanceResponse500) & {
-  headers: Headers;
-};
-
-export type getApiReportsAccountIdBalanceResponse = (getApiReportsAccountIdBalanceResponseSuccess | getApiReportsAccountIdBalanceResponseError)
 
 export const getGetApiReportsAccountIdBalanceUrl = (id: string,) => {
 
@@ -517,10 +466,11 @@ export const getGetApiReportsAccountIdBalanceUrl = (id: string,) => {
 
 /**
  * Balance de una cuenta
+ * @param id Id de la cuenta
  */
-export const getApiReportsAccountIdBalance = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<getApiReportsAccountIdBalanceResponse> => {
+export const getApiReportsAccountIdBalance = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<GetApiReportsAccountIdBalance200> => {
 
-  return apiClient<getApiReportsAccountIdBalanceResponse>(getGetApiReportsAccountIdBalanceUrl(id),
+  return apiClient<GetApiReportsAccountIdBalance200>(getGetApiReportsAccountIdBalanceUrl(id),
   {
     ...options,
     method: 'GET'
@@ -534,9 +484,10 @@ export const getApiReportsAccountIdBalance = async (id: string, options?: Parame
 
 
 export const getGetApiReportsAccountIdBalanceQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/reports/account/${id}/balance`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, ErrorType<GetApiReportsAccountIdBalance400 | GetApiReportsAccountIdBalance401 | GetApiReportsAccountIdBalance500>>;
     }
 
 
@@ -555,14 +506,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError> }
 }
 
 export type GetApiReportsAccountIdBalanceQueryResult = NonNullable<Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>>
 export type GetApiReportsAccountIdBalanceQueryError = ErrorType<GetApiReportsAccountIdBalance400 | GetApiReportsAccountIdBalance401 | GetApiReportsAccountIdBalance500>
 
 
-/** Balance de una cuenta */
+/**
+ * Balance de una cuenta
+ * @param id Id de la cuenta
+ */
 export function useGetApiReportsAccountIdBalance<TData = Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError = ErrorType<GetApiReportsAccountIdBalance400 | GetApiReportsAccountIdBalance401 | GetApiReportsAccountIdBalance500>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -572,8 +526,11 @@ export function useGetApiReportsAccountIdBalance<TData = Awaited<ReturnType<type
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Balance de una cuenta */
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError> }
+/**
+ * Balance de una cuenta
+ * @param id Id de la cuenta
+ */
 export function useGetApiReportsAccountIdBalance<TData = Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError = ErrorType<GetApiReportsAccountIdBalance400 | GetApiReportsAccountIdBalance401 | GetApiReportsAccountIdBalance500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -583,21 +540,27 @@ export function useGetApiReportsAccountIdBalance<TData = Awaited<ReturnType<type
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Balance de una cuenta */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError> }
+/**
+ * Balance de una cuenta
+ * @param id Id de la cuenta
+ */
 export function useGetApiReportsAccountIdBalance<TData = Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError = ErrorType<GetApiReportsAccountIdBalance400 | GetApiReportsAccountIdBalance401 | GetApiReportsAccountIdBalance500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Balance de una cuenta */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError> }
+/**
+ * Balance de una cuenta
+ * @param id Id de la cuenta
+ */
 export function useGetApiReportsAccountIdBalance<TData = Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError = ErrorType<GetApiReportsAccountIdBalance400 | GetApiReportsAccountIdBalance401 | GetApiReportsAccountIdBalance500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError> } {
 
   const queryOptions = getGetApiReportsAccountIdBalanceQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -622,37 +585,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiReportsAccountIdBalanceSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>>
 export type GetApiReportsAccountIdBalanceSuspenseQueryError = ErrorType<GetApiReportsAccountIdBalance400 | GetApiReportsAccountIdBalance401 | GetApiReportsAccountIdBalance500>
 
 
-/** Balance de una cuenta */
+/**
+ * Balance de una cuenta
+ * @param id Id de la cuenta
+ */
 export function useGetApiReportsAccountIdBalanceSuspense<TData = Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError = ErrorType<GetApiReportsAccountIdBalance400 | GetApiReportsAccountIdBalance401 | GetApiReportsAccountIdBalance500>>(
  id: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Balance de una cuenta */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError> }
+/**
+ * Balance de una cuenta
+ * @param id Id de la cuenta
+ */
 export function useGetApiReportsAccountIdBalanceSuspense<TData = Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError = ErrorType<GetApiReportsAccountIdBalance400 | GetApiReportsAccountIdBalance401 | GetApiReportsAccountIdBalance500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Balance de una cuenta */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError> }
+/**
+ * Balance de una cuenta
+ * @param id Id de la cuenta
+ */
 export function useGetApiReportsAccountIdBalanceSuspense<TData = Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError = ErrorType<GetApiReportsAccountIdBalance400 | GetApiReportsAccountIdBalance401 | GetApiReportsAccountIdBalance500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Balance de una cuenta */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError> }
+/**
+ * Balance de una cuenta
+ * @param id Id de la cuenta
+ */
 export function useGetApiReportsAccountIdBalanceSuspense<TData = Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError = ErrorType<GetApiReportsAccountIdBalance400 | GetApiReportsAccountIdBalance401 | GetApiReportsAccountIdBalance500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError> } {
 
   const queryOptions = getGetApiReportsAccountIdBalanceSuspenseQueryOptions(id,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccountIdBalance>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -661,35 +636,6 @@ export function useGetApiReportsAccountIdBalanceSuspense<TData = Awaited<ReturnT
 
 
 
-
-export type getApiReportsCategoryIdStatsResponse200 = {
-  data: GetApiReportsCategoryIdStats200Item[]
-  status: 200
-}
-
-export type getApiReportsCategoryIdStatsResponse400 = {
-  data: GetApiReportsCategoryIdStats400
-  status: 400
-}
-
-export type getApiReportsCategoryIdStatsResponse401 = {
-  data: GetApiReportsCategoryIdStats401
-  status: 401
-}
-
-export type getApiReportsCategoryIdStatsResponse500 = {
-  data: GetApiReportsCategoryIdStats500
-  status: 500
-}
-
-export type getApiReportsCategoryIdStatsResponseSuccess = (getApiReportsCategoryIdStatsResponse200) & {
-  headers: Headers;
-};
-export type getApiReportsCategoryIdStatsResponseError = (getApiReportsCategoryIdStatsResponse400 | getApiReportsCategoryIdStatsResponse401 | getApiReportsCategoryIdStatsResponse500) & {
-  headers: Headers;
-};
-
-export type getApiReportsCategoryIdStatsResponse = (getApiReportsCategoryIdStatsResponseSuccess | getApiReportsCategoryIdStatsResponseError)
 
 export const getGetApiReportsCategoryIdStatsUrl = (id: string,) => {
 
@@ -701,10 +647,11 @@ export const getGetApiReportsCategoryIdStatsUrl = (id: string,) => {
 
 /**
  * Reporte para obtener el promedio y los limites de una categoria
+ * @param id Id de la category
  */
-export const getApiReportsCategoryIdStats = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<getApiReportsCategoryIdStatsResponse> => {
+export const getApiReportsCategoryIdStats = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<GetApiReportsCategoryIdStats200Item[]> => {
 
-  return apiClient<getApiReportsCategoryIdStatsResponse>(getGetApiReportsCategoryIdStatsUrl(id),
+  return apiClient<GetApiReportsCategoryIdStats200Item[]>(getGetApiReportsCategoryIdStatsUrl(id),
   {
     ...options,
     method: 'GET'
@@ -718,9 +665,10 @@ export const getApiReportsCategoryIdStats = async (id: string, options?: Paramet
 
 
 export const getGetApiReportsCategoryIdStatsQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/reports/category/${id}/stats`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, ErrorType<GetApiReportsCategoryIdStats400 | GetApiReportsCategoryIdStats401 | GetApiReportsCategoryIdStats500>>;
     }
 
 
@@ -739,14 +687,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError> }
 }
 
 export type GetApiReportsCategoryIdStatsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>>
 export type GetApiReportsCategoryIdStatsQueryError = ErrorType<GetApiReportsCategoryIdStats400 | GetApiReportsCategoryIdStats401 | GetApiReportsCategoryIdStats500>
 
 
-/** Reporte para obtener el promedio y los limites de una categoria */
+/**
+ * Reporte para obtener el promedio y los limites de una categoria
+ * @param id Id de la category
+ */
 export function useGetApiReportsCategoryIdStats<TData = Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError = ErrorType<GetApiReportsCategoryIdStats400 | GetApiReportsCategoryIdStats401 | GetApiReportsCategoryIdStats500>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -756,8 +707,11 @@ export function useGetApiReportsCategoryIdStats<TData = Awaited<ReturnType<typeo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Reporte para obtener el promedio y los limites de una categoria */
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError> }
+/**
+ * Reporte para obtener el promedio y los limites de una categoria
+ * @param id Id de la category
+ */
 export function useGetApiReportsCategoryIdStats<TData = Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError = ErrorType<GetApiReportsCategoryIdStats400 | GetApiReportsCategoryIdStats401 | GetApiReportsCategoryIdStats500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -767,21 +721,27 @@ export function useGetApiReportsCategoryIdStats<TData = Awaited<ReturnType<typeo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Reporte para obtener el promedio y los limites de una categoria */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError> }
+/**
+ * Reporte para obtener el promedio y los limites de una categoria
+ * @param id Id de la category
+ */
 export function useGetApiReportsCategoryIdStats<TData = Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError = ErrorType<GetApiReportsCategoryIdStats400 | GetApiReportsCategoryIdStats401 | GetApiReportsCategoryIdStats500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Reporte para obtener el promedio y los limites de una categoria */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError> }
+/**
+ * Reporte para obtener el promedio y los limites de una categoria
+ * @param id Id de la category
+ */
 export function useGetApiReportsCategoryIdStats<TData = Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError = ErrorType<GetApiReportsCategoryIdStats400 | GetApiReportsCategoryIdStats401 | GetApiReportsCategoryIdStats500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError> } {
 
   const queryOptions = getGetApiReportsCategoryIdStatsQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -806,37 +766,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiReportsCategoryIdStatsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>>
 export type GetApiReportsCategoryIdStatsSuspenseQueryError = ErrorType<GetApiReportsCategoryIdStats400 | GetApiReportsCategoryIdStats401 | GetApiReportsCategoryIdStats500>
 
 
-/** Reporte para obtener el promedio y los limites de una categoria */
+/**
+ * Reporte para obtener el promedio y los limites de una categoria
+ * @param id Id de la category
+ */
 export function useGetApiReportsCategoryIdStatsSuspense<TData = Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError = ErrorType<GetApiReportsCategoryIdStats400 | GetApiReportsCategoryIdStats401 | GetApiReportsCategoryIdStats500>>(
  id: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Reporte para obtener el promedio y los limites de una categoria */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError> }
+/**
+ * Reporte para obtener el promedio y los limites de una categoria
+ * @param id Id de la category
+ */
 export function useGetApiReportsCategoryIdStatsSuspense<TData = Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError = ErrorType<GetApiReportsCategoryIdStats400 | GetApiReportsCategoryIdStats401 | GetApiReportsCategoryIdStats500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Reporte para obtener el promedio y los limites de una categoria */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError> }
+/**
+ * Reporte para obtener el promedio y los limites de una categoria
+ * @param id Id de la category
+ */
 export function useGetApiReportsCategoryIdStatsSuspense<TData = Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError = ErrorType<GetApiReportsCategoryIdStats400 | GetApiReportsCategoryIdStats401 | GetApiReportsCategoryIdStats500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Reporte para obtener el promedio y los limites de una categoria */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError> }
+/**
+ * Reporte para obtener el promedio y los limites de una categoria
+ * @param id Id de la category
+ */
 export function useGetApiReportsCategoryIdStatsSuspense<TData = Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError = ErrorType<GetApiReportsCategoryIdStats400 | GetApiReportsCategoryIdStats401 | GetApiReportsCategoryIdStats500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError> } {
 
   const queryOptions = getGetApiReportsCategoryIdStatsSuspenseQueryOptions(id,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsCategoryIdStats>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -845,35 +817,6 @@ export function useGetApiReportsCategoryIdStatsSuspense<TData = Awaited<ReturnTy
 
 
 
-
-export type getApiReportsHistoryResponse200 = {
-  data: GetApiReportsHistory200
-  status: 200
-}
-
-export type getApiReportsHistoryResponse400 = {
-  data: GetApiReportsHistory400
-  status: 400
-}
-
-export type getApiReportsHistoryResponse401 = {
-  data: GetApiReportsHistory401
-  status: 401
-}
-
-export type getApiReportsHistoryResponse500 = {
-  data: GetApiReportsHistory500
-  status: 500
-}
-
-export type getApiReportsHistoryResponseSuccess = (getApiReportsHistoryResponse200) & {
-  headers: Headers;
-};
-export type getApiReportsHistoryResponseError = (getApiReportsHistoryResponse400 | getApiReportsHistoryResponse401 | getApiReportsHistoryResponse500) & {
-  headers: Headers;
-};
-
-export type getApiReportsHistoryResponse = (getApiReportsHistoryResponseSuccess | getApiReportsHistoryResponseError)
 
 export const getGetApiReportsHistoryUrl = (params: GetApiReportsHistoryParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -893,9 +836,9 @@ export const getGetApiReportsHistoryUrl = (params: GetApiReportsHistoryParams,) 
 /**
  * Balance historico
  */
-export const getApiReportsHistory = async (params: GetApiReportsHistoryParams, options?: Parameters<typeof apiClient>[1]): Promise<getApiReportsHistoryResponse> => {
+export const getApiReportsHistory = async (params: GetApiReportsHistoryParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiReportsHistory200> => {
 
-  return apiClient<getApiReportsHistoryResponse>(getGetApiReportsHistoryUrl(params),
+  return apiClient<GetApiReportsHistory200>(getGetApiReportsHistoryUrl(params),
   {
     ...options,
     method: 'GET'
@@ -909,9 +852,10 @@ export const getApiReportsHistory = async (params: GetApiReportsHistoryParams, o
 
 
 export const getGetApiReportsHistoryQueryKey = (params?: GetApiReportsHistoryParams,) => {
-    return [
+    const queryKey = [
     `/api/reports/history`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiReportsHistory>>, ErrorType<GetApiReportsHistory400 | GetApiReportsHistory401 | GetApiReportsHistory500>>;
     }
 
 
@@ -930,7 +874,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiReportsHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiReportsHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsHistory>>, TError> }
 }
 
 export type GetApiReportsHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getApiReportsHistory>>>
@@ -947,7 +891,7 @@ export function useGetApiReportsHistory<TData = Awaited<ReturnType<typeof getApi
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsHistory>>, TError> }
 /** Balance historico */
 export function useGetApiReportsHistory<TData = Awaited<ReturnType<typeof getApiReportsHistory>>, TError = ErrorType<GetApiReportsHistory400 | GetApiReportsHistory401 | GetApiReportsHistory500>>(
  params: GetApiReportsHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsHistory>>, TError, TData>> & Pick<
@@ -958,21 +902,21 @@ export function useGetApiReportsHistory<TData = Awaited<ReturnType<typeof getApi
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsHistory>>, TError> }
 /** Balance historico */
 export function useGetApiReportsHistory<TData = Awaited<ReturnType<typeof getApiReportsHistory>>, TError = ErrorType<GetApiReportsHistory400 | GetApiReportsHistory401 | GetApiReportsHistory500>>(
  params: GetApiReportsHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsHistory>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsHistory>>, TError> }
 /** Balance historico */
 export function useGetApiReportsHistory<TData = Awaited<ReturnType<typeof getApiReportsHistory>>, TError = ErrorType<GetApiReportsHistory400 | GetApiReportsHistory401 | GetApiReportsHistory500>>(
  params: GetApiReportsHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsHistory>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsHistory>>, TError> } {
 
   const queryOptions = getGetApiReportsHistoryQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsHistory>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -997,7 +941,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsHistory>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiReportsHistorySuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiReportsHistory>>>
@@ -1008,26 +952,26 @@ export type GetApiReportsHistorySuspenseQueryError = ErrorType<GetApiReportsHist
 export function useGetApiReportsHistorySuspense<TData = Awaited<ReturnType<typeof getApiReportsHistory>>, TError = ErrorType<GetApiReportsHistory400 | GetApiReportsHistory401 | GetApiReportsHistory500>>(
  params: GetApiReportsHistoryParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsHistory>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsHistory>>, TError> }
 /** Balance historico */
 export function useGetApiReportsHistorySuspense<TData = Awaited<ReturnType<typeof getApiReportsHistory>>, TError = ErrorType<GetApiReportsHistory400 | GetApiReportsHistory401 | GetApiReportsHistory500>>(
  params: GetApiReportsHistoryParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsHistory>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsHistory>>, TError> }
 /** Balance historico */
 export function useGetApiReportsHistorySuspense<TData = Awaited<ReturnType<typeof getApiReportsHistory>>, TError = ErrorType<GetApiReportsHistory400 | GetApiReportsHistory401 | GetApiReportsHistory500>>(
  params: GetApiReportsHistoryParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsHistory>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsHistory>>, TError> }
 /** Balance historico */
 export function useGetApiReportsHistorySuspense<TData = Awaited<ReturnType<typeof getApiReportsHistory>>, TError = ErrorType<GetApiReportsHistory400 | GetApiReportsHistory401 | GetApiReportsHistory500>>(
  params: GetApiReportsHistoryParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsHistory>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsHistory>>, TError> } {
 
   const queryOptions = getGetApiReportsHistorySuspenseQueryOptions(params,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsHistory>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1036,35 +980,6 @@ export function useGetApiReportsHistorySuspense<TData = Awaited<ReturnType<typeo
 
 
 
-
-export type getApiReportsIncomeDistributionResponse200 = {
-  data: GetApiReportsIncomeDistribution200
-  status: 200
-}
-
-export type getApiReportsIncomeDistributionResponse400 = {
-  data: GetApiReportsIncomeDistribution400
-  status: 400
-}
-
-export type getApiReportsIncomeDistributionResponse401 = {
-  data: GetApiReportsIncomeDistribution401
-  status: 401
-}
-
-export type getApiReportsIncomeDistributionResponse500 = {
-  data: GetApiReportsIncomeDistribution500
-  status: 500
-}
-
-export type getApiReportsIncomeDistributionResponseSuccess = (getApiReportsIncomeDistributionResponse200) & {
-  headers: Headers;
-};
-export type getApiReportsIncomeDistributionResponseError = (getApiReportsIncomeDistributionResponse400 | getApiReportsIncomeDistributionResponse401 | getApiReportsIncomeDistributionResponse500) & {
-  headers: Headers;
-};
-
-export type getApiReportsIncomeDistributionResponse = (getApiReportsIncomeDistributionResponseSuccess | getApiReportsIncomeDistributionResponseError)
 
 export const getGetApiReportsIncomeDistributionUrl = (params?: GetApiReportsIncomeDistributionParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -1084,9 +999,9 @@ export const getGetApiReportsIncomeDistributionUrl = (params?: GetApiReportsInco
 /**
  * Reporte de distribución de ingresos basado en la regla 50/30/20
  */
-export const getApiReportsIncomeDistribution = async (params?: GetApiReportsIncomeDistributionParams, options?: Parameters<typeof apiClient>[1]): Promise<getApiReportsIncomeDistributionResponse> => {
+export const getApiReportsIncomeDistribution = async (params?: GetApiReportsIncomeDistributionParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiReportsIncomeDistribution200> => {
 
-  return apiClient<getApiReportsIncomeDistributionResponse>(getGetApiReportsIncomeDistributionUrl(params),
+  return apiClient<GetApiReportsIncomeDistribution200>(getGetApiReportsIncomeDistributionUrl(params),
   {
     ...options,
     method: 'GET'
@@ -1100,9 +1015,10 @@ export const getApiReportsIncomeDistribution = async (params?: GetApiReportsInco
 
 
 export const getGetApiReportsIncomeDistributionQueryKey = (params?: GetApiReportsIncomeDistributionParams,) => {
-    return [
+    const queryKey = [
     `/api/reports/income-distribution`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, ErrorType<GetApiReportsIncomeDistribution400 | GetApiReportsIncomeDistribution401 | GetApiReportsIncomeDistribution500>>;
     }
 
 
@@ -1121,7 +1037,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError> }
 }
 
 export type GetApiReportsIncomeDistributionQueryResult = NonNullable<Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>>
@@ -1138,7 +1054,7 @@ export function useGetApiReportsIncomeDistribution<TData = Awaited<ReturnType<ty
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError> }
 /** Reporte de distribución de ingresos basado en la regla 50/30/20 */
 export function useGetApiReportsIncomeDistribution<TData = Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError = ErrorType<GetApiReportsIncomeDistribution400 | GetApiReportsIncomeDistribution401 | GetApiReportsIncomeDistribution500>>(
  params?: GetApiReportsIncomeDistributionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError, TData>> & Pick<
@@ -1149,21 +1065,21 @@ export function useGetApiReportsIncomeDistribution<TData = Awaited<ReturnType<ty
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError> }
 /** Reporte de distribución de ingresos basado en la regla 50/30/20 */
 export function useGetApiReportsIncomeDistribution<TData = Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError = ErrorType<GetApiReportsIncomeDistribution400 | GetApiReportsIncomeDistribution401 | GetApiReportsIncomeDistribution500>>(
  params?: GetApiReportsIncomeDistributionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError> }
 /** Reporte de distribución de ingresos basado en la regla 50/30/20 */
 export function useGetApiReportsIncomeDistribution<TData = Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError = ErrorType<GetApiReportsIncomeDistribution400 | GetApiReportsIncomeDistribution401 | GetApiReportsIncomeDistribution500>>(
  params?: GetApiReportsIncomeDistributionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError> } {
 
   const queryOptions = getGetApiReportsIncomeDistributionQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1188,7 +1104,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiReportsIncomeDistributionSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>>
@@ -1199,26 +1115,26 @@ export type GetApiReportsIncomeDistributionSuspenseQueryError = ErrorType<GetApi
 export function useGetApiReportsIncomeDistributionSuspense<TData = Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError = ErrorType<GetApiReportsIncomeDistribution400 | GetApiReportsIncomeDistribution401 | GetApiReportsIncomeDistribution500>>(
  params: undefined |  GetApiReportsIncomeDistributionParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError> }
 /** Reporte de distribución de ingresos basado en la regla 50/30/20 */
 export function useGetApiReportsIncomeDistributionSuspense<TData = Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError = ErrorType<GetApiReportsIncomeDistribution400 | GetApiReportsIncomeDistribution401 | GetApiReportsIncomeDistribution500>>(
  params?: GetApiReportsIncomeDistributionParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError> }
 /** Reporte de distribución de ingresos basado en la regla 50/30/20 */
 export function useGetApiReportsIncomeDistributionSuspense<TData = Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError = ErrorType<GetApiReportsIncomeDistribution400 | GetApiReportsIncomeDistribution401 | GetApiReportsIncomeDistribution500>>(
  params?: GetApiReportsIncomeDistributionParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError> }
 /** Reporte de distribución de ingresos basado en la regla 50/30/20 */
 export function useGetApiReportsIncomeDistributionSuspense<TData = Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError = ErrorType<GetApiReportsIncomeDistribution400 | GetApiReportsIncomeDistribution401 | GetApiReportsIncomeDistribution500>>(
  params?: GetApiReportsIncomeDistributionParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError> } {
 
   const queryOptions = getGetApiReportsIncomeDistributionSuspenseQueryOptions(params,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

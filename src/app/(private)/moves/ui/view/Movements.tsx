@@ -2,19 +2,20 @@
 import { memo, useState } from "react";
 import Link from "next/link";
 import { Controller, Control, FieldErrors } from "react-hook-form";
-import { useRouter } from "next/navigation";
+import * as z from "zod";
 
 //components
 import useComponents from "@/share/components";
 import { MovementOption } from "../model/movements.models";
-import { MovementSchema } from "@/share/validation";
+import { MovementSchema, movementSchema } from "@/share/validation";
 
 interface MovementsProps {
   handleSubmit: (
     callback: (data: MovementSchema) => void,
   ) => (e?: React.BaseSyntheticEvent) => Promise<void>;
   onSubmit: (data: MovementSchema) => void;
-  control: Control<MovementSchema>;
+  control: Control<z.input<typeof movementSchema>, unknown, MovementSchema>;
+  title?: string;
   listAccounts: MovementOption[];
   listCategories: MovementOption[];
   listEvents: MovementOption[];
@@ -23,9 +24,9 @@ interface MovementsProps {
   typeWatch: string;
   accountEndWatch?: MovementOption;
   accountWatch?: MovementOption;
-  investmentWatch?: MovementOption;
-  isSubmitting: boolean;
-  errors: FieldErrors<MovementSchema>;
+  investmentWatch?: MovementOption | null;
+  isSubmitting?: boolean;
+  errors?: FieldErrors<MovementSchema>;
 }
 
 /**
@@ -65,10 +66,7 @@ const Movements = memo(
     accountWatch,
     investmentWatch,
     isSubmitting,
-    errors,
   }: MovementsProps) => {
-    const router = useRouter();
-
     const { Button, AutoComplete, Switch, Input, Textarea, Modal, Typography } =
       useComponents();
 

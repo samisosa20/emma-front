@@ -7,6 +7,9 @@
  */
 import type { DeleteApiPlannedPaymentsId200InvestmentBadge } from './deleteApiPlannedPaymentsId200InvestmentBadge';
 
+/**
+ * @nullable
+ */
 export type DeleteApiPlannedPaymentsId200Investment = {
   id?: string;
   name?: string;
@@ -20,4 +23,4 @@ export type DeleteApiPlannedPaymentsId200Investment = {
   totalRate?: string;
   createdAt?: string;
   updatedAt?: string;
-};
+} | null;

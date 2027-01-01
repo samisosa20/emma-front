@@ -66,6 +66,26 @@ import type { ErrorType , BodyType } from '../../../lib/api-client/api-client';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -81,35 +101,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
-
-export type getApiHeritagesResponse200 = {
-  data: GetApiHeritages200
-  status: 200
-}
-
-export type getApiHeritagesResponse400 = {
-  data: GetApiHeritages400
-  status: 400
-}
-
-export type getApiHeritagesResponse401 = {
-  data: GetApiHeritages401
-  status: 401
-}
-
-export type getApiHeritagesResponse500 = {
-  data: GetApiHeritages500
-  status: 500
-}
-
-export type getApiHeritagesResponseSuccess = (getApiHeritagesResponse200) & {
-  headers: Headers;
-};
-export type getApiHeritagesResponseError = (getApiHeritagesResponse400 | getApiHeritagesResponse401 | getApiHeritagesResponse500) & {
-  headers: Headers;
-};
-
-export type getApiHeritagesResponse = (getApiHeritagesResponseSuccess | getApiHeritagesResponseError)
 
 export const getGetApiHeritagesUrl = (params?: GetApiHeritagesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -129,9 +120,9 @@ export const getGetApiHeritagesUrl = (params?: GetApiHeritagesParams,) => {
 /**
  * Listar todos los activos patrimoniales con paginación
  */
-export const getApiHeritages = async (params?: GetApiHeritagesParams, options?: Parameters<typeof apiClient>[1]): Promise<getApiHeritagesResponse> => {
+export const getApiHeritages = async (params?: GetApiHeritagesParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiHeritages200> => {
 
-  return apiClient<getApiHeritagesResponse>(getGetApiHeritagesUrl(params),
+  return apiClient<GetApiHeritages200>(getGetApiHeritagesUrl(params),
   {
     ...options,
     method: 'GET'
@@ -145,9 +136,10 @@ export const getApiHeritages = async (params?: GetApiHeritagesParams, options?: 
 
 
 export const getGetApiHeritagesQueryKey = (params?: GetApiHeritagesParams,) => {
-    return [
+    const queryKey = [
     `/api/heritages/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiHeritages>>, ErrorType<GetApiHeritages400 | GetApiHeritages401 | GetApiHeritages500>>;
     }
 
 
@@ -166,7 +158,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiHeritages>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiHeritages>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritages>>, TError> }
 }
 
 export type GetApiHeritagesQueryResult = NonNullable<Awaited<ReturnType<typeof getApiHeritages>>>
@@ -183,7 +175,7 @@ export function useGetApiHeritages<TData = Awaited<ReturnType<typeof getApiHerit
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritages>>, TError> }
 /** Listar todos los activos patrimoniales con paginación */
 export function useGetApiHeritages<TData = Awaited<ReturnType<typeof getApiHeritages>>, TError = ErrorType<GetApiHeritages400 | GetApiHeritages401 | GetApiHeritages500>>(
  params?: GetApiHeritagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiHeritages>>, TError, TData>> & Pick<
@@ -194,21 +186,21 @@ export function useGetApiHeritages<TData = Awaited<ReturnType<typeof getApiHerit
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritages>>, TError> }
 /** Listar todos los activos patrimoniales con paginación */
 export function useGetApiHeritages<TData = Awaited<ReturnType<typeof getApiHeritages>>, TError = ErrorType<GetApiHeritages400 | GetApiHeritages401 | GetApiHeritages500>>(
  params?: GetApiHeritagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiHeritages>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritages>>, TError> }
 /** Listar todos los activos patrimoniales con paginación */
 export function useGetApiHeritages<TData = Awaited<ReturnType<typeof getApiHeritages>>, TError = ErrorType<GetApiHeritages400 | GetApiHeritages401 | GetApiHeritages500>>(
  params?: GetApiHeritagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiHeritages>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritages>>, TError> } {
 
   const queryOptions = getGetApiHeritagesQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritages>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -233,7 +225,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritages>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritages>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritages>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiHeritagesSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiHeritages>>>
@@ -244,26 +236,26 @@ export type GetApiHeritagesSuspenseQueryError = ErrorType<GetApiHeritages400 | G
 export function useGetApiHeritagesSuspense<TData = Awaited<ReturnType<typeof getApiHeritages>>, TError = ErrorType<GetApiHeritages400 | GetApiHeritages401 | GetApiHeritages500>>(
  params: undefined |  GetApiHeritagesParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritages>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritages>>, TError> }
 /** Listar todos los activos patrimoniales con paginación */
 export function useGetApiHeritagesSuspense<TData = Awaited<ReturnType<typeof getApiHeritages>>, TError = ErrorType<GetApiHeritages400 | GetApiHeritages401 | GetApiHeritages500>>(
  params?: GetApiHeritagesParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritages>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritages>>, TError> }
 /** Listar todos los activos patrimoniales con paginación */
 export function useGetApiHeritagesSuspense<TData = Awaited<ReturnType<typeof getApiHeritages>>, TError = ErrorType<GetApiHeritages400 | GetApiHeritages401 | GetApiHeritages500>>(
  params?: GetApiHeritagesParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritages>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritages>>, TError> }
 /** Listar todos los activos patrimoniales con paginación */
 export function useGetApiHeritagesSuspense<TData = Awaited<ReturnType<typeof getApiHeritages>>, TError = ErrorType<GetApiHeritages400 | GetApiHeritages401 | GetApiHeritages500>>(
  params?: GetApiHeritagesParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritages>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritages>>, TError> } {
 
   const queryOptions = getGetApiHeritagesSuspenseQueryOptions(params,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritages>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -272,35 +264,6 @@ export function useGetApiHeritagesSuspense<TData = Awaited<ReturnType<typeof get
 
 
 
-
-export type postApiHeritagesResponse200 = {
-  data: PostApiHeritages200
-  status: 200
-}
-
-export type postApiHeritagesResponse400 = {
-  data: PostApiHeritages400
-  status: 400
-}
-
-export type postApiHeritagesResponse401 = {
-  data: PostApiHeritages401
-  status: 401
-}
-
-export type postApiHeritagesResponse500 = {
-  data: PostApiHeritages500
-  status: 500
-}
-
-export type postApiHeritagesResponseSuccess = (postApiHeritagesResponse200) & {
-  headers: Headers;
-};
-export type postApiHeritagesResponseError = (postApiHeritagesResponse400 | postApiHeritagesResponse401 | postApiHeritagesResponse500) & {
-  headers: Headers;
-};
-
-export type postApiHeritagesResponse = (postApiHeritagesResponseSuccess | postApiHeritagesResponseError)
 
 export const getPostApiHeritagesUrl = () => {
 
@@ -313,27 +276,13 @@ export const getPostApiHeritagesUrl = () => {
 /**
  * Crear un nuevo activo patrimonial
  */
-export const postApiHeritages = async (postApiHeritagesBody: PostApiHeritagesBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiHeritagesResponse> => {
+export const postApiHeritages = async (postApiHeritagesBody: PostApiHeritagesBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiHeritages200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiHeritagesResponse>(getPostApiHeritagesUrl(),
+  return apiClient<PostApiHeritages200>(getPostApiHeritagesUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiHeritagesBody)
   }
 );}
@@ -387,36 +336,7 @@ export const usePostApiHeritages = <TError = ErrorType<PostApiHeritages400 | Pos
       > => {
       return useMutation(getPostApiHeritagesMutationOptions(options), queryClient);
     }
-    export type getApiHeritagesIdResponse200 = {
-  data: GetApiHeritagesId200
-  status: 200
-}
-
-export type getApiHeritagesIdResponse400 = {
-  data: GetApiHeritagesId400
-  status: 400
-}
-
-export type getApiHeritagesIdResponse401 = {
-  data: GetApiHeritagesId401
-  status: 401
-}
-
-export type getApiHeritagesIdResponse500 = {
-  data: GetApiHeritagesId500
-  status: 500
-}
-
-export type getApiHeritagesIdResponseSuccess = (getApiHeritagesIdResponse200) & {
-  headers: Headers;
-};
-export type getApiHeritagesIdResponseError = (getApiHeritagesIdResponse400 | getApiHeritagesIdResponse401 | getApiHeritagesIdResponse500) & {
-  headers: Headers;
-};
-
-export type getApiHeritagesIdResponse = (getApiHeritagesIdResponseSuccess | getApiHeritagesIdResponseError)
-
-export const getGetApiHeritagesIdUrl = (id: string,) => {
+    export const getGetApiHeritagesIdUrl = (id: string,) => {
 
 
 
@@ -426,10 +346,11 @@ export const getGetApiHeritagesIdUrl = (id: string,) => {
 
 /**
  * Obtener detalles de un activo patrimonial por ID
+ * @param id ID del Patrimonio
  */
-export const getApiHeritagesId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<getApiHeritagesIdResponse> => {
+export const getApiHeritagesId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<GetApiHeritagesId200> => {
 
-  return apiClient<getApiHeritagesIdResponse>(getGetApiHeritagesIdUrl(id),
+  return apiClient<GetApiHeritagesId200>(getGetApiHeritagesIdUrl(id),
   {
     ...options,
     method: 'GET'
@@ -443,9 +364,10 @@ export const getApiHeritagesId = async (id: string, options?: Parameters<typeof 
 
 
 export const getGetApiHeritagesIdQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/heritages/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiHeritagesId>>, ErrorType<GetApiHeritagesId400 | GetApiHeritagesId401 | GetApiHeritagesId500>>;
     }
 
 
@@ -464,14 +386,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesId>>, TError> }
 }
 
 export type GetApiHeritagesIdQueryResult = NonNullable<Awaited<ReturnType<typeof getApiHeritagesId>>>
 export type GetApiHeritagesIdQueryError = ErrorType<GetApiHeritagesId400 | GetApiHeritagesId401 | GetApiHeritagesId500>
 
 
-/** Obtener detalles de un activo patrimonial por ID */
+/**
+ * Obtener detalles de un activo patrimonial por ID
+ * @param id ID del Patrimonio
+ */
 export function useGetApiHeritagesId<TData = Awaited<ReturnType<typeof getApiHeritagesId>>, TError = ErrorType<GetApiHeritagesId400 | GetApiHeritagesId401 | GetApiHeritagesId500>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesId>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -481,8 +406,11 @@ export function useGetApiHeritagesId<TData = Awaited<ReturnType<typeof getApiHer
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un activo patrimonial por ID */
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesId>>, TError> }
+/**
+ * Obtener detalles de un activo patrimonial por ID
+ * @param id ID del Patrimonio
+ */
 export function useGetApiHeritagesId<TData = Awaited<ReturnType<typeof getApiHeritagesId>>, TError = ErrorType<GetApiHeritagesId400 | GetApiHeritagesId401 | GetApiHeritagesId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesId>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -492,21 +420,27 @@ export function useGetApiHeritagesId<TData = Awaited<ReturnType<typeof getApiHer
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un activo patrimonial por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesId>>, TError> }
+/**
+ * Obtener detalles de un activo patrimonial por ID
+ * @param id ID del Patrimonio
+ */
 export function useGetApiHeritagesId<TData = Awaited<ReturnType<typeof getApiHeritagesId>>, TError = ErrorType<GetApiHeritagesId400 | GetApiHeritagesId401 | GetApiHeritagesId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un activo patrimonial por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesId>>, TError> }
+/**
+ * Obtener detalles de un activo patrimonial por ID
+ * @param id ID del Patrimonio
+ */
 export function useGetApiHeritagesId<TData = Awaited<ReturnType<typeof getApiHeritagesId>>, TError = ErrorType<GetApiHeritagesId400 | GetApiHeritagesId401 | GetApiHeritagesId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesId>>, TError> } {
 
   const queryOptions = getGetApiHeritagesIdQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -531,37 +465,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesId>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiHeritagesIdSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiHeritagesId>>>
 export type GetApiHeritagesIdSuspenseQueryError = ErrorType<GetApiHeritagesId400 | GetApiHeritagesId401 | GetApiHeritagesId500>
 
 
-/** Obtener detalles de un activo patrimonial por ID */
+/**
+ * Obtener detalles de un activo patrimonial por ID
+ * @param id ID del Patrimonio
+ */
 export function useGetApiHeritagesIdSuspense<TData = Awaited<ReturnType<typeof getApiHeritagesId>>, TError = ErrorType<GetApiHeritagesId400 | GetApiHeritagesId401 | GetApiHeritagesId500>>(
  id: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un activo patrimonial por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesId>>, TError> }
+/**
+ * Obtener detalles de un activo patrimonial por ID
+ * @param id ID del Patrimonio
+ */
 export function useGetApiHeritagesIdSuspense<TData = Awaited<ReturnType<typeof getApiHeritagesId>>, TError = ErrorType<GetApiHeritagesId400 | GetApiHeritagesId401 | GetApiHeritagesId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un activo patrimonial por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesId>>, TError> }
+/**
+ * Obtener detalles de un activo patrimonial por ID
+ * @param id ID del Patrimonio
+ */
 export function useGetApiHeritagesIdSuspense<TData = Awaited<ReturnType<typeof getApiHeritagesId>>, TError = ErrorType<GetApiHeritagesId400 | GetApiHeritagesId401 | GetApiHeritagesId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un activo patrimonial por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesId>>, TError> }
+/**
+ * Obtener detalles de un activo patrimonial por ID
+ * @param id ID del Patrimonio
+ */
 export function useGetApiHeritagesIdSuspense<TData = Awaited<ReturnType<typeof getApiHeritagesId>>, TError = ErrorType<GetApiHeritagesId400 | GetApiHeritagesId401 | GetApiHeritagesId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesId>>, TError> } {
 
   const queryOptions = getGetApiHeritagesIdSuspenseQueryOptions(id,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -570,35 +516,6 @@ export function useGetApiHeritagesIdSuspense<TData = Awaited<ReturnType<typeof g
 
 
 
-
-export type putApiHeritagesIdResponse200 = {
-  data: PutApiHeritagesId200
-  status: 200
-}
-
-export type putApiHeritagesIdResponse400 = {
-  data: PutApiHeritagesId400
-  status: 400
-}
-
-export type putApiHeritagesIdResponse401 = {
-  data: PutApiHeritagesId401
-  status: 401
-}
-
-export type putApiHeritagesIdResponse500 = {
-  data: PutApiHeritagesId500
-  status: 500
-}
-
-export type putApiHeritagesIdResponseSuccess = (putApiHeritagesIdResponse200) & {
-  headers: Headers;
-};
-export type putApiHeritagesIdResponseError = (putApiHeritagesIdResponse400 | putApiHeritagesIdResponse401 | putApiHeritagesIdResponse500) & {
-  headers: Headers;
-};
-
-export type putApiHeritagesIdResponse = (putApiHeritagesIdResponseSuccess | putApiHeritagesIdResponseError)
 
 export const getPutApiHeritagesIdUrl = (id: string,) => {
 
@@ -610,29 +527,16 @@ export const getPutApiHeritagesIdUrl = (id: string,) => {
 
 /**
  * Actualizar un activo patrimonial existente por ID
+ * @param id ID del Patrimonio
  */
 export const putApiHeritagesId = async (id: string,
-    putApiHeritagesIdBody: PutApiHeritagesIdBody, options?: Parameters<typeof apiClient>[1]): Promise<putApiHeritagesIdResponse> => {
+    putApiHeritagesIdBody: PutApiHeritagesIdBody, options?: Parameters<typeof apiClient>[1]): Promise<PutApiHeritagesId200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<putApiHeritagesIdResponse>(getPutApiHeritagesIdUrl(id),
+  return apiClient<PutApiHeritagesId200>(getPutApiHeritagesIdUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(putApiHeritagesIdBody)
   }
 );}
@@ -673,7 +577,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutApiHeritagesIdMutationResult = NonNullable<Awaited<ReturnType<typeof putApiHeritagesId>>>
     export type PutApiHeritagesIdMutationBody = BodyType<PutApiHeritagesIdBody>
     export type PutApiHeritagesIdMutationError = ErrorType<PutApiHeritagesId400 | PutApiHeritagesId401 | PutApiHeritagesId500>
-    export type PutApiHeritagesIdMutationVariables = {id: string;data: BodyType<PutApiHeritagesIdBody>}
+    export type PutApiHeritagesIdMutationVariables = {
+/** ID del Patrimonio */
+id: string;data: BodyType<PutApiHeritagesIdBody>}
 
     /** Actualizar un activo patrimonial existente por ID */
 export const usePutApiHeritagesId = <TError = ErrorType<PutApiHeritagesId400 | PutApiHeritagesId401 | PutApiHeritagesId500>,
@@ -686,36 +592,7 @@ export const usePutApiHeritagesId = <TError = ErrorType<PutApiHeritagesId400 | P
       > => {
       return useMutation(getPutApiHeritagesIdMutationOptions(options), queryClient);
     }
-    export type deleteApiHeritagesIdResponse200 = {
-  data: DeleteApiHeritagesId200
-  status: 200
-}
-
-export type deleteApiHeritagesIdResponse400 = {
-  data: DeleteApiHeritagesId400
-  status: 400
-}
-
-export type deleteApiHeritagesIdResponse401 = {
-  data: DeleteApiHeritagesId401
-  status: 401
-}
-
-export type deleteApiHeritagesIdResponse500 = {
-  data: DeleteApiHeritagesId500
-  status: 500
-}
-
-export type deleteApiHeritagesIdResponseSuccess = (deleteApiHeritagesIdResponse200) & {
-  headers: Headers;
-};
-export type deleteApiHeritagesIdResponseError = (deleteApiHeritagesIdResponse400 | deleteApiHeritagesIdResponse401 | deleteApiHeritagesIdResponse500) & {
-  headers: Headers;
-};
-
-export type deleteApiHeritagesIdResponse = (deleteApiHeritagesIdResponseSuccess | deleteApiHeritagesIdResponseError)
-
-export const getDeleteApiHeritagesIdUrl = (id: string,) => {
+    export const getDeleteApiHeritagesIdUrl = (id: string,) => {
 
 
 
@@ -725,10 +602,11 @@ export const getDeleteApiHeritagesIdUrl = (id: string,) => {
 
 /**
  * Eliminar un activo patrimonial por ID
+ * @param id ID del Patrimonio
  */
-export const deleteApiHeritagesId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<deleteApiHeritagesIdResponse> => {
+export const deleteApiHeritagesId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<DeleteApiHeritagesId200> => {
 
-  return apiClient<deleteApiHeritagesIdResponse>(getDeleteApiHeritagesIdUrl(id),
+  return apiClient<DeleteApiHeritagesId200>(getDeleteApiHeritagesIdUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -773,7 +651,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteApiHeritagesIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiHeritagesId>>>
 
     export type DeleteApiHeritagesIdMutationError = ErrorType<DeleteApiHeritagesId400 | DeleteApiHeritagesId401 | DeleteApiHeritagesId500>
-    export type DeleteApiHeritagesIdMutationVariables = {id: string}
+    export type DeleteApiHeritagesIdMutationVariables = {
+/** ID del Patrimonio */
+id: string}
 
     /** Eliminar un activo patrimonial por ID */
 export const useDeleteApiHeritagesId = <TError = ErrorType<DeleteApiHeritagesId400 | DeleteApiHeritagesId401 | DeleteApiHeritagesId500>,
@@ -786,36 +666,7 @@ export const useDeleteApiHeritagesId = <TError = ErrorType<DeleteApiHeritagesId4
       > => {
       return useMutation(getDeleteApiHeritagesIdMutationOptions(options), queryClient);
     }
-    export type getApiHeritagesYearResponse200 = {
-  data: GetApiHeritagesYear200Item[]
-  status: 200
-}
-
-export type getApiHeritagesYearResponse400 = {
-  data: GetApiHeritagesYear400
-  status: 400
-}
-
-export type getApiHeritagesYearResponse401 = {
-  data: GetApiHeritagesYear401
-  status: 401
-}
-
-export type getApiHeritagesYearResponse500 = {
-  data: GetApiHeritagesYear500
-  status: 500
-}
-
-export type getApiHeritagesYearResponseSuccess = (getApiHeritagesYearResponse200) & {
-  headers: Headers;
-};
-export type getApiHeritagesYearResponseError = (getApiHeritagesYearResponse400 | getApiHeritagesYearResponse401 | getApiHeritagesYearResponse500) & {
-  headers: Headers;
-};
-
-export type getApiHeritagesYearResponse = (getApiHeritagesYearResponseSuccess | getApiHeritagesYearResponseError)
-
-export const getGetApiHeritagesYearUrl = (params?: GetApiHeritagesYearParams,) => {
+    export const getGetApiHeritagesYearUrl = (params?: GetApiHeritagesYearParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -833,9 +684,9 @@ export const getGetApiHeritagesYearUrl = (params?: GetApiHeritagesYearParams,) =
 /**
  * Obtener reporte de patrimonio por año
  */
-export const getApiHeritagesYear = async (params?: GetApiHeritagesYearParams, options?: Parameters<typeof apiClient>[1]): Promise<getApiHeritagesYearResponse> => {
+export const getApiHeritagesYear = async (params?: GetApiHeritagesYearParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiHeritagesYear200Item[]> => {
 
-  return apiClient<getApiHeritagesYearResponse>(getGetApiHeritagesYearUrl(params),
+  return apiClient<GetApiHeritagesYear200Item[]>(getGetApiHeritagesYearUrl(params),
   {
     ...options,
     method: 'GET'
@@ -849,9 +700,10 @@ export const getApiHeritagesYear = async (params?: GetApiHeritagesYearParams, op
 
 
 export const getGetApiHeritagesYearQueryKey = (params?: GetApiHeritagesYearParams,) => {
-    return [
+    const queryKey = [
     `/api/heritages/year`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiHeritagesYear>>, ErrorType<GetApiHeritagesYear400 | GetApiHeritagesYear401 | GetApiHeritagesYear500>>;
     }
 
 
@@ -870,7 +722,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesYear>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesYear>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesYear>>, TError> }
 }
 
 export type GetApiHeritagesYearQueryResult = NonNullable<Awaited<ReturnType<typeof getApiHeritagesYear>>>
@@ -887,7 +739,7 @@ export function useGetApiHeritagesYear<TData = Awaited<ReturnType<typeof getApiH
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesYear>>, TError> }
 /** Obtener reporte de patrimonio por año */
 export function useGetApiHeritagesYear<TData = Awaited<ReturnType<typeof getApiHeritagesYear>>, TError = ErrorType<GetApiHeritagesYear400 | GetApiHeritagesYear401 | GetApiHeritagesYear500>>(
  params?: GetApiHeritagesYearParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesYear>>, TError, TData>> & Pick<
@@ -898,21 +750,21 @@ export function useGetApiHeritagesYear<TData = Awaited<ReturnType<typeof getApiH
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesYear>>, TError> }
 /** Obtener reporte de patrimonio por año */
 export function useGetApiHeritagesYear<TData = Awaited<ReturnType<typeof getApiHeritagesYear>>, TError = ErrorType<GetApiHeritagesYear400 | GetApiHeritagesYear401 | GetApiHeritagesYear500>>(
  params?: GetApiHeritagesYearParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesYear>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesYear>>, TError> }
 /** Obtener reporte de patrimonio por año */
 export function useGetApiHeritagesYear<TData = Awaited<ReturnType<typeof getApiHeritagesYear>>, TError = ErrorType<GetApiHeritagesYear400 | GetApiHeritagesYear401 | GetApiHeritagesYear500>>(
  params?: GetApiHeritagesYearParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesYear>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesYear>>, TError> } {
 
   const queryOptions = getGetApiHeritagesYearQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesYear>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -937,7 +789,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesYear>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesYear>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesYear>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiHeritagesYearSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiHeritagesYear>>>
@@ -948,26 +800,26 @@ export type GetApiHeritagesYearSuspenseQueryError = ErrorType<GetApiHeritagesYea
 export function useGetApiHeritagesYearSuspense<TData = Awaited<ReturnType<typeof getApiHeritagesYear>>, TError = ErrorType<GetApiHeritagesYear400 | GetApiHeritagesYear401 | GetApiHeritagesYear500>>(
  params: undefined |  GetApiHeritagesYearParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesYear>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesYear>>, TError> }
 /** Obtener reporte de patrimonio por año */
 export function useGetApiHeritagesYearSuspense<TData = Awaited<ReturnType<typeof getApiHeritagesYear>>, TError = ErrorType<GetApiHeritagesYear400 | GetApiHeritagesYear401 | GetApiHeritagesYear500>>(
  params?: GetApiHeritagesYearParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesYear>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesYear>>, TError> }
 /** Obtener reporte de patrimonio por año */
 export function useGetApiHeritagesYearSuspense<TData = Awaited<ReturnType<typeof getApiHeritagesYear>>, TError = ErrorType<GetApiHeritagesYear400 | GetApiHeritagesYear401 | GetApiHeritagesYear500>>(
  params?: GetApiHeritagesYearParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesYear>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesYear>>, TError> }
 /** Obtener reporte de patrimonio por año */
 export function useGetApiHeritagesYearSuspense<TData = Awaited<ReturnType<typeof getApiHeritagesYear>>, TError = ErrorType<GetApiHeritagesYear400 | GetApiHeritagesYear401 | GetApiHeritagesYear500>>(
  params?: GetApiHeritagesYearParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiHeritagesYear>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesYear>>, TError> } {
 
   const queryOptions = getGetApiHeritagesYearSuspenseQueryOptions(params,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiHeritagesYear>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

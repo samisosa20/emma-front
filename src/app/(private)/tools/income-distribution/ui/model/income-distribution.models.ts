@@ -5,21 +5,34 @@ import { authClient } from "@/share/lib/auth-client";
 
 export default function useIncomeDistributionViewModel() {
   const { data: session } = authClient.useSession();
-  const [currencyOptions, setCurrencyOptions] = useState<
-    { label: string; value: string }[]
-  >([]);
 
+  const currencyOptions = useMemo(
+    () =>
+      (session?.badges ?? []).map((v) => ({
+        label: String(v.code),
+        value: String(v.id),
+      })),
+    [session?.badges],
+  );
+
+  const [selectedBadgeId, setSelectedBadgeId] = useState<string | undefined>(
+    undefined,
+  );
   const [filters, setFilters] = useState<{
-    badgeId?: string;
     month: number;
     year: number;
-  }>({
-    month: new Date().getMonth() + 1,
-    year: new Date().getFullYear(),
-    badgeId: undefined,
+  }>(() => {
+    const now = new Date();
+    return {
+      month: now.getMonth() + 1,
+      year: now.getFullYear(),
+    };
   });
 
-  const [monthIndex, setMonthIndex] = useState(new Date().getMonth());
+  const [monthIndex, setMonthIndex] = useState(() => new Date().getMonth());
+
+  const defaultBadgeId = session?.user?.badgeId ?? undefined;
+  const activeBadgeId = selectedBadgeId ?? defaultBadgeId;
 
   const { handleSubmit, control, setValue } = useForm({
     defaultValues: {
@@ -32,11 +45,17 @@ export default function useIncomeDistributionViewModel() {
     {
       month: filters.month,
       year: filters.year,
-      ...(filters.badgeId && { badgeId: filters.badgeId }),
+      ...(activeBadgeId && { badgeId: activeBadgeId }),
     },
     {
       query: {
-        queryKey: ["report", "income-distribution", Object.values(filters)],
+        queryKey: [
+          "report",
+          "income-distribution",
+          filters.month,
+          filters.year,
+          activeBadgeId,
+        ],
       },
     }
   );
@@ -59,28 +78,22 @@ export default function useIncomeDistributionViewModel() {
   }, []);
 
   const onSubmit = (data: any) => {
-    setFilters((prev) => ({ ...prev, badgeId: data.badgeId?.value }));
+    setSelectedBadgeId(data.badgeId?.value);
   };
 
   useEffect(() => {
-    if (session?.user) {
-      const badges = session?.badges || [];
-      setCurrencyOptions(
-        badges.map((v) => ({
-          label: String(v.code),
-          value: String(v.id),
-        }))
+    if (session?.user && session?.badges) {
+      const badgePreselect = session.badges.find(
+        (v) => v.id === session.user.badgeId,
       );
-      const badgePreselect = badges.find((v: any) => v.id === session.user.badgeId);
       if (badgePreselect) {
         setValue("badgeId", {
           label: badgePreselect.code,
           value: badgePreselect.id,
         });
-        setFilters((prev) => ({ ...prev, badgeId: badgePreselect.id }));
       }
     }
-  }, [session, setValue]);
+  }, [session?.user, session?.badges, setValue]);
 
   return {
     report,

@@ -23,18 +23,6 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 
-export type postApiAccountsImportAccountsResponse200 = {
-  data: void
-  status: 200
-}
-
-export type postApiAccountsImportAccountsResponseSuccess = (postApiAccountsImportAccountsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type postApiAccountsImportAccountsResponse = (postApiAccountsImportAccountsResponseSuccess)
-
 export const getPostApiAccountsImportAccountsUrl = () => {
 
 
@@ -43,9 +31,9 @@ export const getPostApiAccountsImportAccountsUrl = () => {
   return `/api/accounts/import-accounts`
 }
 
-export const postApiAccountsImportAccounts = async ( options?: Parameters<typeof apiClient>[1]): Promise<postApiAccountsImportAccountsResponse> => {
+export const postApiAccountsImportAccounts = async ( options?: Parameters<typeof apiClient>[1]): Promise<void> => {
 
-  return apiClient<postApiAccountsImportAccountsResponse>(getPostApiAccountsImportAccountsUrl(),
+  return apiClient<void>(getPostApiAccountsImportAccountsUrl(),
   {
     ...options,
     method: 'POST'
@@ -102,19 +90,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getPostApiAccountsImportAccountsMutationOptions(options), queryClient);
     }
-    export type postApiBadgesImportResponse200 = {
-  data: void
-  status: 200
-}
-
-export type postApiBadgesImportResponseSuccess = (postApiBadgesImportResponse200) & {
-  headers: Headers;
-};
-;
-
-export type postApiBadgesImportResponse = (postApiBadgesImportResponseSuccess)
-
-export const getPostApiBadgesImportUrl = () => {
+    export const getPostApiBadgesImportUrl = () => {
 
 
 
@@ -122,9 +98,9 @@ export const getPostApiBadgesImportUrl = () => {
   return `/api/badges/import`
 }
 
-export const postApiBadgesImport = async ( options?: Parameters<typeof apiClient>[1]): Promise<postApiBadgesImportResponse> => {
+export const postApiBadgesImport = async ( options?: Parameters<typeof apiClient>[1]): Promise<void> => {
 
-  return apiClient<postApiBadgesImportResponse>(getPostApiBadgesImportUrl(),
+  return apiClient<void>(getPostApiBadgesImportUrl(),
   {
     ...options,
     method: 'POST'
@@ -181,19 +157,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getPostApiBadgesImportMutationOptions(options), queryClient);
     }
-    export type postApiBudgetsImportBudgetsResponse200 = {
-  data: void
-  status: 200
-}
-
-export type postApiBudgetsImportBudgetsResponseSuccess = (postApiBudgetsImportBudgetsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type postApiBudgetsImportBudgetsResponse = (postApiBudgetsImportBudgetsResponseSuccess)
-
-export const getPostApiBudgetsImportBudgetsUrl = () => {
+    export const getPostApiBudgetsImportBudgetsUrl = () => {
 
 
 
@@ -201,9 +165,9 @@ export const getPostApiBudgetsImportBudgetsUrl = () => {
   return `/api/budgets/import-budgets`
 }
 
-export const postApiBudgetsImportBudgets = async ( options?: Parameters<typeof apiClient>[1]): Promise<postApiBudgetsImportBudgetsResponse> => {
+export const postApiBudgetsImportBudgets = async ( options?: Parameters<typeof apiClient>[1]): Promise<void> => {
 
-  return apiClient<postApiBudgetsImportBudgetsResponse>(getPostApiBudgetsImportBudgetsUrl(),
+  return apiClient<void>(getPostApiBudgetsImportBudgetsUrl(),
   {
     ...options,
     method: 'POST'
@@ -260,19 +224,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getPostApiBudgetsImportBudgetsMutationOptions(options), queryClient);
     }
-    export type postApiCategoriesImportCategoriesResponse200 = {
-  data: void
-  status: 200
-}
-
-export type postApiCategoriesImportCategoriesResponseSuccess = (postApiCategoriesImportCategoriesResponse200) & {
-  headers: Headers;
-};
-;
-
-export type postApiCategoriesImportCategoriesResponse = (postApiCategoriesImportCategoriesResponseSuccess)
-
-export const getPostApiCategoriesImportCategoriesUrl = () => {
+    export const getPostApiCategoriesImportCategoriesUrl = () => {
 
 
 
@@ -280,9 +232,9 @@ export const getPostApiCategoriesImportCategoriesUrl = () => {
   return `/api/categories/import-categories`
 }
 
-export const postApiCategoriesImportCategories = async ( options?: Parameters<typeof apiClient>[1]): Promise<postApiCategoriesImportCategoriesResponse> => {
+export const postApiCategoriesImportCategories = async ( options?: Parameters<typeof apiClient>[1]): Promise<void> => {
 
-  return apiClient<postApiCategoriesImportCategoriesResponse>(getPostApiCategoriesImportCategoriesUrl(),
+  return apiClient<void>(getPostApiCategoriesImportCategoriesUrl(),
   {
     ...options,
     method: 'POST'
@@ -339,19 +291,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getPostApiCategoriesImportCategoriesMutationOptions(options), queryClient);
     }
-    export type postApiEventsImportEventsResponse200 = {
-  data: void
-  status: 200
-}
-
-export type postApiEventsImportEventsResponseSuccess = (postApiEventsImportEventsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type postApiEventsImportEventsResponse = (postApiEventsImportEventsResponseSuccess)
-
-export const getPostApiEventsImportEventsUrl = () => {
+    export const getPostApiEventsImportEventsUrl = () => {
 
 
 
@@ -359,9 +299,9 @@ export const getPostApiEventsImportEventsUrl = () => {
   return `/api/events/import-events`
 }
 
-export const postApiEventsImportEvents = async ( options?: Parameters<typeof apiClient>[1]): Promise<postApiEventsImportEventsResponse> => {
+export const postApiEventsImportEvents = async ( options?: Parameters<typeof apiClient>[1]): Promise<void> => {
 
-  return apiClient<postApiEventsImportEventsResponse>(getPostApiEventsImportEventsUrl(),
+  return apiClient<void>(getPostApiEventsImportEventsUrl(),
   {
     ...options,
     method: 'POST'
@@ -418,19 +358,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getPostApiEventsImportEventsMutationOptions(options), queryClient);
     }
-    export type postApiHeritagesImportHeritagesResponse200 = {
-  data: void
-  status: 200
-}
-
-export type postApiHeritagesImportHeritagesResponseSuccess = (postApiHeritagesImportHeritagesResponse200) & {
-  headers: Headers;
-};
-;
-
-export type postApiHeritagesImportHeritagesResponse = (postApiHeritagesImportHeritagesResponseSuccess)
-
-export const getPostApiHeritagesImportHeritagesUrl = () => {
+    export const getPostApiHeritagesImportHeritagesUrl = () => {
 
 
 
@@ -438,9 +366,9 @@ export const getPostApiHeritagesImportHeritagesUrl = () => {
   return `/api/heritages/import-heritages`
 }
 
-export const postApiHeritagesImportHeritages = async ( options?: Parameters<typeof apiClient>[1]): Promise<postApiHeritagesImportHeritagesResponse> => {
+export const postApiHeritagesImportHeritages = async ( options?: Parameters<typeof apiClient>[1]): Promise<void> => {
 
-  return apiClient<postApiHeritagesImportHeritagesResponse>(getPostApiHeritagesImportHeritagesUrl(),
+  return apiClient<void>(getPostApiHeritagesImportHeritagesUrl(),
   {
     ...options,
     method: 'POST'
@@ -497,19 +425,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getPostApiHeritagesImportHeritagesMutationOptions(options), queryClient);
     }
-    export type postApiInvestmentsImportInvestmentsResponse200 = {
-  data: void
-  status: 200
-}
-
-export type postApiInvestmentsImportInvestmentsResponseSuccess = (postApiInvestmentsImportInvestmentsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type postApiInvestmentsImportInvestmentsResponse = (postApiInvestmentsImportInvestmentsResponseSuccess)
-
-export const getPostApiInvestmentsImportInvestmentsUrl = () => {
+    export const getPostApiInvestmentsImportInvestmentsUrl = () => {
 
 
 
@@ -517,9 +433,9 @@ export const getPostApiInvestmentsImportInvestmentsUrl = () => {
   return `/api/investments/import-investments`
 }
 
-export const postApiInvestmentsImportInvestments = async ( options?: Parameters<typeof apiClient>[1]): Promise<postApiInvestmentsImportInvestmentsResponse> => {
+export const postApiInvestmentsImportInvestments = async ( options?: Parameters<typeof apiClient>[1]): Promise<void> => {
 
-  return apiClient<postApiInvestmentsImportInvestmentsResponse>(getPostApiInvestmentsImportInvestmentsUrl(),
+  return apiClient<void>(getPostApiInvestmentsImportInvestmentsUrl(),
   {
     ...options,
     method: 'POST'
@@ -576,19 +492,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getPostApiInvestmentsImportInvestmentsMutationOptions(options), queryClient);
     }
-    export type postApiInvestmentsImportAppreciationsResponse200 = {
-  data: void
-  status: 200
-}
-
-export type postApiInvestmentsImportAppreciationsResponseSuccess = (postApiInvestmentsImportAppreciationsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type postApiInvestmentsImportAppreciationsResponse = (postApiInvestmentsImportAppreciationsResponseSuccess)
-
-export const getPostApiInvestmentsImportAppreciationsUrl = () => {
+    export const getPostApiInvestmentsImportAppreciationsUrl = () => {
 
 
 
@@ -596,9 +500,9 @@ export const getPostApiInvestmentsImportAppreciationsUrl = () => {
   return `/api/investments/import-appreciations`
 }
 
-export const postApiInvestmentsImportAppreciations = async ( options?: Parameters<typeof apiClient>[1]): Promise<postApiInvestmentsImportAppreciationsResponse> => {
+export const postApiInvestmentsImportAppreciations = async ( options?: Parameters<typeof apiClient>[1]): Promise<void> => {
 
-  return apiClient<postApiInvestmentsImportAppreciationsResponse>(getPostApiInvestmentsImportAppreciationsUrl(),
+  return apiClient<void>(getPostApiInvestmentsImportAppreciationsUrl(),
   {
     ...options,
     method: 'POST'
@@ -655,19 +559,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getPostApiInvestmentsImportAppreciationsMutationOptions(options), queryClient);
     }
-    export type postApiMovementsImportMovementsResponse200 = {
-  data: void
-  status: 200
-}
-
-export type postApiMovementsImportMovementsResponseSuccess = (postApiMovementsImportMovementsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type postApiMovementsImportMovementsResponse = (postApiMovementsImportMovementsResponseSuccess)
-
-export const getPostApiMovementsImportMovementsUrl = () => {
+    export const getPostApiMovementsImportMovementsUrl = () => {
 
 
 
@@ -675,9 +567,9 @@ export const getPostApiMovementsImportMovementsUrl = () => {
   return `/api/movements/import-movements`
 }
 
-export const postApiMovementsImportMovements = async ( options?: Parameters<typeof apiClient>[1]): Promise<postApiMovementsImportMovementsResponse> => {
+export const postApiMovementsImportMovements = async ( options?: Parameters<typeof apiClient>[1]): Promise<void> => {
 
-  return apiClient<postApiMovementsImportMovementsResponse>(getPostApiMovementsImportMovementsUrl(),
+  return apiClient<void>(getPostApiMovementsImportMovementsUrl(),
   {
     ...options,
     method: 'POST'
@@ -734,19 +626,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getPostApiMovementsImportMovementsMutationOptions(options), queryClient);
     }
-    export type postApiPlannedPaymentsImportPlaymentsResponse200 = {
-  data: void
-  status: 200
-}
-
-export type postApiPlannedPaymentsImportPlaymentsResponseSuccess = (postApiPlannedPaymentsImportPlaymentsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type postApiPlannedPaymentsImportPlaymentsResponse = (postApiPlannedPaymentsImportPlaymentsResponseSuccess)
-
-export const getPostApiPlannedPaymentsImportPlaymentsUrl = () => {
+    export const getPostApiPlannedPaymentsImportPlaymentsUrl = () => {
 
 
 
@@ -754,9 +634,9 @@ export const getPostApiPlannedPaymentsImportPlaymentsUrl = () => {
   return `/api/plannedPayments/import-playments`
 }
 
-export const postApiPlannedPaymentsImportPlayments = async ( options?: Parameters<typeof apiClient>[1]): Promise<postApiPlannedPaymentsImportPlaymentsResponse> => {
+export const postApiPlannedPaymentsImportPlayments = async ( options?: Parameters<typeof apiClient>[1]): Promise<void> => {
 
-  return apiClient<postApiPlannedPaymentsImportPlaymentsResponse>(getPostApiPlannedPaymentsImportPlaymentsUrl(),
+  return apiClient<void>(getPostApiPlannedPaymentsImportPlaymentsUrl(),
   {
     ...options,
     method: 'POST'

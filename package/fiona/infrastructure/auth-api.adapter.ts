@@ -12,7 +12,6 @@ import type {
 } from "../domain/auth/auth.d";
 
 import HttpService from "./http.service"; // Abstracted http service
-import { BlobOptions } from "buffer";
 
 interface AuthApiAdapterOptions {
   baseUrl: string;

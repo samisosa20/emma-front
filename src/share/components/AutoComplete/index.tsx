@@ -1,5 +1,5 @@
 "use client";
-import { useId, useEffect, useState, memo } from "react";
+import { useId, useSyncExternalStore, memo } from "react";
 import SelectReact, { components } from "react-select";
 import CategoryIcon from "../CategoryIcon";
 
@@ -59,11 +59,11 @@ const AutoComplete = memo((props: any) => {
     ...rest
   } = props;
   const internalId = useId();
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  const isMounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   const finalId = instanceId || internalId;
 

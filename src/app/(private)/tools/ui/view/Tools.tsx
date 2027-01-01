@@ -20,7 +20,7 @@ export default function Tools(props: any) {
     isOpen,
     handleClose,
   } = props;
-  const { Typography, Input, Select, FormControl, Button, Modal, TitleHelp } =
+  const { Typography, Select, FormControl, Modal, TitleHelp } =
     useComponents();
 
   return (

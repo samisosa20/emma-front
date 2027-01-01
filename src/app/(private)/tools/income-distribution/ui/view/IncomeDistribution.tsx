@@ -18,6 +18,8 @@ import useComponents from "@/share/components";
 // Helpers
 import { getCurrencyFormatter } from "@/share/helpers";
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 const monthNames = [
   "Enero",
   "Febrero",
@@ -140,8 +142,8 @@ const IncomeDistribution = memo((props: any) => {
               </span>
               <SlideStepper
                 value={filters.year}
-                min={new Date().getFullYear() - 5}
-                max={new Date().getFullYear() + 1}
+                min={CURRENT_YEAR - 5}
+                max={CURRENT_YEAR + 1}
                 onChange={handleChangeSlideStepper}
                 type="year"
                 decreaseAriaLabel="Disminuir año"

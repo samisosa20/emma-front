@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { parseMovementsFile, ParsedMovementRow } from "@/share/helpers/movementImportParser";
+import { parseMovementsFile } from "@/share/helpers/movementImportParser";
 
 export const dynamic = "force-dynamic";
 
@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
           const invData = await invRes.value.json();
           investments = invData.content || invData || [];
         }
-      } catch (err) {
+      } catch  {
         // Continue even if lookup fails, IDs might be provided directly
       }
 

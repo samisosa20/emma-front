@@ -22,7 +22,7 @@ import {
  */
 const EventsDetail = memo((props: any) => {
   const router = useRouter();
-  const { FormControl, Modal, Typography, Button } = useComponents();
+  const { FormControl, Modal, Typography } = useComponents();
   const { ListMovementsDetail, CurrencyBadgeFlag } = useComponentsLayout();
   const [isEditPanelOpen, setIsEditPanelOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -31,7 +31,7 @@ const EventsDetail = memo((props: any) => {
     handleSubmit,
     onSubmit,
     control,
-    title,
+    title: _title,
     listMovements,
     listCategories,
     data,

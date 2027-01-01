@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useParams } from "next/navigation";
@@ -17,9 +17,7 @@ const useEventCreate = () => {
   const router = useRouter();
   const param = useParams();
 
-  const [title, setTitle] = useState("Creacion de eventos");
-  const [listMovements, setListMovements] = useState<any>([]);
-  const [listCategories, setListCategories] = useState<any>([]);
+  const title = param?.id ? "Edicion de eventos" : "Creacion de eventos";
 
   const { handleSubmit, control, reset } = useForm({
     resolver: zodResolver(eventSchema),
@@ -99,12 +97,17 @@ const useEventCreate = () => {
     }
   };
 
+  const listMovements = useMemo(() => data?.movements ?? [], [data?.movements]);
+  const listCategories = useMemo(
+    () => data?.categories ?? [],
+    [data?.categories],
+  );
+
   useEffect(() => {
     if (param?.id) {
       refetch();
-      setTitle("Edicion de eventos");
     }
-  }, [param?.id]);
+  }, [param?.id, refetch]);
 
   useEffect(() => {
     if (data) {
@@ -113,10 +116,8 @@ const useEventCreate = () => {
         type: data.type,
         endEvent: data?.endEvent?.split("T")[0],
       });
-      setListMovements(data.movements);
-      setListCategories(data.categories);
     }
-  }, [data]);
+  }, [data, reset]);
 
   return {
     handleSubmit,

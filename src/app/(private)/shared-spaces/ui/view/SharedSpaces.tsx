@@ -1,9 +1,8 @@
 "use client";
 
 import { memo } from "react";
-import Link from "next/link";
 import useComponents from "@/share/components";
-import { SharedSpace, SpaceMember } from "@/share/storage/spaceStore";
+import { SharedSpace } from "@/share/storage/spaceStore";
 
 interface SharedSpacesProps {
   spaces: SharedSpace[];
@@ -51,18 +50,15 @@ const SharedSpaces = memo(
     isOwner,
     isCreateModalOpen,
     isJoinModalOpen,
-    isInviteModalOpen,
     isEditModalOpen,
     name,
     description,
     currency,
     joinCodeInput,
-    user,
     setSelectedSpaceId,
     setActiveSpaceId,
     setIsCreateModalOpen,
     setIsJoinModalOpen,
-    setIsInviteModalOpen,
     setIsEditModalOpen,
     setName,
     setDescription,
@@ -76,7 +72,6 @@ const SharedSpaces = memo(
     handleRemoveMember,
     handleCopyInviteLink,
     handleShareWhatsApp,
-    handleRegenerateCode,
     openEditModal,
   }: SharedSpacesProps) => {
     const { Modal } = useComponents();

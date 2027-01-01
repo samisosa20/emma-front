@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { MdClose } from "react-icons/md";
 
@@ -19,11 +19,11 @@ import Typography from "../Typography";
 const Modal = memo((props: ModalProps) => {
   const { title, children, onClose, isOpen } = props;
   const { modal } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   // Lock body scroll when modal is open
   useEffect(() => {

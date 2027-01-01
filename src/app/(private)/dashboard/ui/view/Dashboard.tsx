@@ -42,18 +42,9 @@ const monthNames = [
   "Diciembre",
 ];
 
-function CustomizedTick(props: any) {
-  const { x, y, stroke, payload } = props;
-  return (
-    <g transform={`translate(${x},${y})`}>
-      <text x={0} y={0} dy={24} fill="#666">
-        <tspan textAnchor="middle">{new Date(payload.value).getDate()}</tspan>
-      </text>
-    </g>
-  );
-}
+const CURRENT_YEAR = new Date().getFullYear();
 
-const formatYAxisTick = (value: number) => {
+const formatYAxisTick = (value: number): string => {
   if (Math.abs(value) >= 1000000000) {
     return (value / 1000000000).toFixed(1) + "B";
   }
@@ -63,12 +54,15 @@ const formatYAxisTick = (value: number) => {
   if (Math.abs(value) >= 1000) {
     return (value / 1000).toFixed(1) + "K";
   }
-  return value;
+  return String(value);
 };
 
-const currencyFormatter = (value: number, name: string) => {
+const currencyFormatter = (
+  value: number | string | ReadonlyArray<number | string> | undefined,
+  name: string | number | undefined,
+): [string, string] => {
   // Retorna el valor formateado y el nombre de la serie
-  return [getCurrencyFormatter("USD", value), name];
+  return [getCurrencyFormatter("USD", Number(value ?? 0)), String(name ?? "")];
 };
 
 /**
@@ -209,8 +203,8 @@ const Dashboard = memo((props: any) => {
             </span>
             <SlideStepper
               value={filters.year}
-              min={new Date().getFullYear() - 10}
-              max={new Date().getFullYear()}
+              min={CURRENT_YEAR - 10}
+              max={CURRENT_YEAR}
               onChange={handleChangeSlideStepper}
               type="year"
               decreaseAriaLabel="Disminuir año"

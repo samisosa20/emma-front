@@ -10,7 +10,7 @@ export default defineConfig({
       },
       override: {
         transformer: (specs) => {
-          const paths = specs.paths;
+          const paths = specs.paths ?? {};
           const newPaths: typeof paths = {};
 
           Object.keys(paths).forEach((key) => {
@@ -28,16 +28,18 @@ export default defineConfig({
     },
     output: {
       mode: "tags-split",
+      clean: true,
       target: `./shared/endpoints/endpointsFileSpec.ts`,
       schemas: `./shared/domain/models`,
       client: "react-query",
-      prettier: true,
-      tslint: true,
       tsconfig: "../../tsconfig.json",
       override: {
         mutator: {
           path: "./lib/api-client/api-client.ts",
           name: "apiClient",
+        },
+        fetch: {
+          includeHttpResponseReturnType: false,
         },
         query: {
           useSuspenseQuery: true,

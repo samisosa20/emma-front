@@ -24,6 +24,7 @@ export default function useSharedSpacesViewModel() {
   } = useSpaceStore();
 
   const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(activeSpaceId);
+  const [prevActiveSpaceId, setPrevActiveSpaceId] = useState<string | null>(activeSpaceId);
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
@@ -34,6 +35,7 @@ export default function useSharedSpacesViewModel() {
   const [description, setDescription] = useState("");
   const [currency, setCurrency] = useState("USD");
   const [joinCodeInput, setJoinCodeInput] = useState("");
+  const [prevCodeParam, setPrevCodeParam] = useState<string | null>(null);
 
   // Fetch only the spaces where this authenticated user is an owner or member
   useEffect(() => {
@@ -43,18 +45,18 @@ export default function useSharedSpacesViewModel() {
   }, [user, fetchUserSpaces]);
 
   // Sync selected space when active space changes or on mount
-  useEffect(() => {
+  if (prevActiveSpaceId !== activeSpaceId) {
+    setPrevActiveSpaceId(activeSpaceId);
     setSelectedSpaceId(activeSpaceId);
-  }, [activeSpaceId]);
+  }
 
   // Handle invitation link parameter ?join=CODE
-  useEffect(() => {
-    const codeParam = searchParams.get("join");
-    if (codeParam) {
-      setJoinCodeInput(codeParam.toUpperCase());
-      setIsJoinModalOpen(true);
-    }
-  }, [searchParams]);
+  const codeParam = searchParams.get("join");
+  if (codeParam && prevCodeParam !== codeParam) {
+    setPrevCodeParam(codeParam);
+    setJoinCodeInput(codeParam.toUpperCase());
+    setIsJoinModalOpen(true);
+  }
 
   const currentSpace = useMemo(() => {
     if (!selectedSpaceId) return null;
@@ -94,7 +96,7 @@ export default function useSharedSpacesViewModel() {
         setName("");
         setDescription("");
         toast.success(`Espacio "${created.name}" creado y activado (Código: ${created.inviteCode})`);
-      } catch (err) {
+      } catch  {
         toast.error("No se pudo crear el espacio compartido");
       }
     },

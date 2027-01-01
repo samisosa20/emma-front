@@ -29,7 +29,7 @@ export default function useBlogs() {
 
   useEffect(() => {
     if (isError) router.push("/");
-  }, [isError]);
+  }, [isError, router]);
 
   return {
     isLoading,

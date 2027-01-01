@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { MdAccountCircle } from "react-icons/md";
@@ -8,21 +8,26 @@ import { HiBars3, HiXMark, HiShieldCheck, HiArrowRight } from "react-icons/hi2";
 // Assets
 import imgLogo from "../../../../../public/img/logo.png";
 
-const Header = () => {
-  const [isLogin, setIsLogin] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    try {
-      const userStr = localStorage.getItem("fiona-user");
-      if (userStr) {
-        const user = JSON.parse(userStr);
-        setIsLogin(!!user?.id || !!user?.email || !!user?.token);
-      }
-    } catch {
-      // Ignore localStorage errors
+const getClientIsLogin = () => {
+  try {
+    const userStr = localStorage.getItem("fiona-user");
+    if (userStr) {
+      const user = JSON.parse(userStr);
+      return !!user?.id || !!user?.email || !!user?.token;
     }
-  }, []);
+  } catch {
+    // Ignore localStorage errors
+  }
+  return false;
+};
+
+const Header = () => {
+  const isLogin = useSyncExternalStore(
+    () => () => {},
+    getClientIsLogin,
+    () => false,
+  );
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
     { name: "Características", href: "/#caracteristicas" },

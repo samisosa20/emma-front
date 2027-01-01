@@ -61,6 +61,26 @@ import type { ErrorType , BodyType } from '../../../lib/api-client/api-client';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -76,35 +96,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
-
-export type getApiPeriodsResponse200 = {
-  data: GetApiPeriods200
-  status: 200
-}
-
-export type getApiPeriodsResponse400 = {
-  data: GetApiPeriods400
-  status: 400
-}
-
-export type getApiPeriodsResponse401 = {
-  data: GetApiPeriods401
-  status: 401
-}
-
-export type getApiPeriodsResponse500 = {
-  data: GetApiPeriods500
-  status: 500
-}
-
-export type getApiPeriodsResponseSuccess = (getApiPeriodsResponse200) & {
-  headers: Headers;
-};
-export type getApiPeriodsResponseError = (getApiPeriodsResponse400 | getApiPeriodsResponse401 | getApiPeriodsResponse500) & {
-  headers: Headers;
-};
-
-export type getApiPeriodsResponse = (getApiPeriodsResponseSuccess | getApiPeriodsResponseError)
 
 export const getGetApiPeriodsUrl = (params?: GetApiPeriodsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -124,9 +115,9 @@ export const getGetApiPeriodsUrl = (params?: GetApiPeriodsParams,) => {
 /**
  * Listar todos los períodos con paginación
  */
-export const getApiPeriods = async (params?: GetApiPeriodsParams, options?: Parameters<typeof apiClient>[1]): Promise<getApiPeriodsResponse> => {
+export const getApiPeriods = async (params?: GetApiPeriodsParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiPeriods200> => {
 
-  return apiClient<getApiPeriodsResponse>(getGetApiPeriodsUrl(params),
+  return apiClient<GetApiPeriods200>(getGetApiPeriodsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -140,9 +131,10 @@ export const getApiPeriods = async (params?: GetApiPeriodsParams, options?: Para
 
 
 export const getGetApiPeriodsQueryKey = (params?: GetApiPeriodsParams,) => {
-    return [
+    const queryKey = [
     `/api/periods/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiPeriods>>, ErrorType<GetApiPeriods400 | GetApiPeriods401 | GetApiPeriods500>>;
     }
 
 
@@ -161,7 +153,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiPeriods>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiPeriods>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriods>>, TError> }
 }
 
 export type GetApiPeriodsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiPeriods>>>
@@ -178,7 +170,7 @@ export function useGetApiPeriods<TData = Awaited<ReturnType<typeof getApiPeriods
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriods>>, TError> }
 /** Listar todos los períodos con paginación */
 export function useGetApiPeriods<TData = Awaited<ReturnType<typeof getApiPeriods>>, TError = ErrorType<GetApiPeriods400 | GetApiPeriods401 | GetApiPeriods500>>(
  params?: GetApiPeriodsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPeriods>>, TError, TData>> & Pick<
@@ -189,21 +181,21 @@ export function useGetApiPeriods<TData = Awaited<ReturnType<typeof getApiPeriods
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriods>>, TError> }
 /** Listar todos los períodos con paginación */
 export function useGetApiPeriods<TData = Awaited<ReturnType<typeof getApiPeriods>>, TError = ErrorType<GetApiPeriods400 | GetApiPeriods401 | GetApiPeriods500>>(
  params?: GetApiPeriodsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPeriods>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriods>>, TError> }
 /** Listar todos los períodos con paginación */
 export function useGetApiPeriods<TData = Awaited<ReturnType<typeof getApiPeriods>>, TError = ErrorType<GetApiPeriods400 | GetApiPeriods401 | GetApiPeriods500>>(
  params?: GetApiPeriodsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPeriods>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriods>>, TError> } {
 
   const queryOptions = getGetApiPeriodsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriods>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -228,7 +220,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPeriods>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPeriods>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriods>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiPeriodsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiPeriods>>>
@@ -239,26 +231,26 @@ export type GetApiPeriodsSuspenseQueryError = ErrorType<GetApiPeriods400 | GetAp
 export function useGetApiPeriodsSuspense<TData = Awaited<ReturnType<typeof getApiPeriods>>, TError = ErrorType<GetApiPeriods400 | GetApiPeriods401 | GetApiPeriods500>>(
  params: undefined |  GetApiPeriodsParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPeriods>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriods>>, TError> }
 /** Listar todos los períodos con paginación */
 export function useGetApiPeriodsSuspense<TData = Awaited<ReturnType<typeof getApiPeriods>>, TError = ErrorType<GetApiPeriods400 | GetApiPeriods401 | GetApiPeriods500>>(
  params?: GetApiPeriodsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPeriods>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriods>>, TError> }
 /** Listar todos los períodos con paginación */
 export function useGetApiPeriodsSuspense<TData = Awaited<ReturnType<typeof getApiPeriods>>, TError = ErrorType<GetApiPeriods400 | GetApiPeriods401 | GetApiPeriods500>>(
  params?: GetApiPeriodsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPeriods>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriods>>, TError> }
 /** Listar todos los períodos con paginación */
 export function useGetApiPeriodsSuspense<TData = Awaited<ReturnType<typeof getApiPeriods>>, TError = ErrorType<GetApiPeriods400 | GetApiPeriods401 | GetApiPeriods500>>(
  params?: GetApiPeriodsParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPeriods>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriods>>, TError> } {
 
   const queryOptions = getGetApiPeriodsSuspenseQueryOptions(params,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriods>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -267,35 +259,6 @@ export function useGetApiPeriodsSuspense<TData = Awaited<ReturnType<typeof getAp
 
 
 
-
-export type postApiPeriodsResponse200 = {
-  data: PostApiPeriods200
-  status: 200
-}
-
-export type postApiPeriodsResponse400 = {
-  data: PostApiPeriods400
-  status: 400
-}
-
-export type postApiPeriodsResponse401 = {
-  data: PostApiPeriods401
-  status: 401
-}
-
-export type postApiPeriodsResponse500 = {
-  data: PostApiPeriods500
-  status: 500
-}
-
-export type postApiPeriodsResponseSuccess = (postApiPeriodsResponse200) & {
-  headers: Headers;
-};
-export type postApiPeriodsResponseError = (postApiPeriodsResponse400 | postApiPeriodsResponse401 | postApiPeriodsResponse500) & {
-  headers: Headers;
-};
-
-export type postApiPeriodsResponse = (postApiPeriodsResponseSuccess | postApiPeriodsResponseError)
 
 export const getPostApiPeriodsUrl = () => {
 
@@ -308,27 +271,13 @@ export const getPostApiPeriodsUrl = () => {
 /**
  * Crear un nuevo período
  */
-export const postApiPeriods = async (postApiPeriodsBody: PostApiPeriodsBody, options?: Parameters<typeof apiClient>[1]): Promise<postApiPeriodsResponse> => {
+export const postApiPeriods = async (postApiPeriodsBody: PostApiPeriodsBody, options?: Parameters<typeof apiClient>[1]): Promise<PostApiPeriods200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<postApiPeriodsResponse>(getPostApiPeriodsUrl(),
+  return apiClient<PostApiPeriods200>(getPostApiPeriodsUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postApiPeriodsBody)
   }
 );}
@@ -382,36 +331,7 @@ export const usePostApiPeriods = <TError = ErrorType<PostApiPeriods400 | PostApi
       > => {
       return useMutation(getPostApiPeriodsMutationOptions(options), queryClient);
     }
-    export type getApiPeriodsIdResponse200 = {
-  data: GetApiPeriodsId200
-  status: 200
-}
-
-export type getApiPeriodsIdResponse400 = {
-  data: GetApiPeriodsId400
-  status: 400
-}
-
-export type getApiPeriodsIdResponse401 = {
-  data: GetApiPeriodsId401
-  status: 401
-}
-
-export type getApiPeriodsIdResponse500 = {
-  data: GetApiPeriodsId500
-  status: 500
-}
-
-export type getApiPeriodsIdResponseSuccess = (getApiPeriodsIdResponse200) & {
-  headers: Headers;
-};
-export type getApiPeriodsIdResponseError = (getApiPeriodsIdResponse400 | getApiPeriodsIdResponse401 | getApiPeriodsIdResponse500) & {
-  headers: Headers;
-};
-
-export type getApiPeriodsIdResponse = (getApiPeriodsIdResponseSuccess | getApiPeriodsIdResponseError)
-
-export const getGetApiPeriodsIdUrl = (id: string,) => {
+    export const getGetApiPeriodsIdUrl = (id: string,) => {
 
 
 
@@ -421,10 +341,11 @@ export const getGetApiPeriodsIdUrl = (id: string,) => {
 
 /**
  * Obtener detalles de un período por ID
+ * @param id ID del Período
  */
-export const getApiPeriodsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<getApiPeriodsIdResponse> => {
+export const getApiPeriodsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<GetApiPeriodsId200> => {
 
-  return apiClient<getApiPeriodsIdResponse>(getGetApiPeriodsIdUrl(id),
+  return apiClient<GetApiPeriodsId200>(getGetApiPeriodsIdUrl(id),
   {
     ...options,
     method: 'GET'
@@ -438,9 +359,10 @@ export const getApiPeriodsId = async (id: string, options?: Parameters<typeof ap
 
 
 export const getGetApiPeriodsIdQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/periods/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiPeriodsId>>, ErrorType<GetApiPeriodsId400 | GetApiPeriodsId401 | GetApiPeriodsId500>>;
     }
 
 
@@ -459,14 +381,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiPeriodsId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiPeriodsId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriodsId>>, TError> }
 }
 
 export type GetApiPeriodsIdQueryResult = NonNullable<Awaited<ReturnType<typeof getApiPeriodsId>>>
 export type GetApiPeriodsIdQueryError = ErrorType<GetApiPeriodsId400 | GetApiPeriodsId401 | GetApiPeriodsId500>
 
 
-/** Obtener detalles de un período por ID */
+/**
+ * Obtener detalles de un período por ID
+ * @param id ID del Período
+ */
 export function useGetApiPeriodsId<TData = Awaited<ReturnType<typeof getApiPeriodsId>>, TError = ErrorType<GetApiPeriodsId400 | GetApiPeriodsId401 | GetApiPeriodsId500>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPeriodsId>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -476,8 +401,11 @@ export function useGetApiPeriodsId<TData = Awaited<ReturnType<typeof getApiPerio
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un período por ID */
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriodsId>>, TError> }
+/**
+ * Obtener detalles de un período por ID
+ * @param id ID del Período
+ */
 export function useGetApiPeriodsId<TData = Awaited<ReturnType<typeof getApiPeriodsId>>, TError = ErrorType<GetApiPeriodsId400 | GetApiPeriodsId401 | GetApiPeriodsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPeriodsId>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -487,21 +415,27 @@ export function useGetApiPeriodsId<TData = Awaited<ReturnType<typeof getApiPerio
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un período por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriodsId>>, TError> }
+/**
+ * Obtener detalles de un período por ID
+ * @param id ID del Período
+ */
 export function useGetApiPeriodsId<TData = Awaited<ReturnType<typeof getApiPeriodsId>>, TError = ErrorType<GetApiPeriodsId400 | GetApiPeriodsId401 | GetApiPeriodsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPeriodsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un período por ID */
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriodsId>>, TError> }
+/**
+ * Obtener detalles de un período por ID
+ * @param id ID del Período
+ */
 export function useGetApiPeriodsId<TData = Awaited<ReturnType<typeof getApiPeriodsId>>, TError = ErrorType<GetApiPeriodsId400 | GetApiPeriodsId401 | GetApiPeriodsId500>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPeriodsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriodsId>>, TError> } {
 
   const queryOptions = getGetApiPeriodsIdQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriodsId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -526,37 +460,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPeriodsId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPeriodsId>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriodsId>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
 export type GetApiPeriodsIdSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiPeriodsId>>>
 export type GetApiPeriodsIdSuspenseQueryError = ErrorType<GetApiPeriodsId400 | GetApiPeriodsId401 | GetApiPeriodsId500>
 
 
-/** Obtener detalles de un período por ID */
+/**
+ * Obtener detalles de un período por ID
+ * @param id ID del Período
+ */
 export function useGetApiPeriodsIdSuspense<TData = Awaited<ReturnType<typeof getApiPeriodsId>>, TError = ErrorType<GetApiPeriodsId400 | GetApiPeriodsId401 | GetApiPeriodsId500>>(
  id: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPeriodsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un período por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriodsId>>, TError> }
+/**
+ * Obtener detalles de un período por ID
+ * @param id ID del Período
+ */
 export function useGetApiPeriodsIdSuspense<TData = Awaited<ReturnType<typeof getApiPeriodsId>>, TError = ErrorType<GetApiPeriodsId400 | GetApiPeriodsId401 | GetApiPeriodsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPeriodsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un período por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriodsId>>, TError> }
+/**
+ * Obtener detalles de un período por ID
+ * @param id ID del Período
+ */
 export function useGetApiPeriodsIdSuspense<TData = Awaited<ReturnType<typeof getApiPeriodsId>>, TError = ErrorType<GetApiPeriodsId400 | GetApiPeriodsId401 | GetApiPeriodsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPeriodsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** Obtener detalles de un período por ID */
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriodsId>>, TError> }
+/**
+ * Obtener detalles de un período por ID
+ * @param id ID del Período
+ */
 export function useGetApiPeriodsIdSuspense<TData = Awaited<ReturnType<typeof getApiPeriodsId>>, TError = ErrorType<GetApiPeriodsId400 | GetApiPeriodsId401 | GetApiPeriodsId500>>(
  id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiPeriodsId>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriodsId>>, TError> } {
 
   const queryOptions = getGetApiPeriodsIdSuspenseQueryOptions(id,options)
 
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiPeriodsId>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -565,35 +511,6 @@ export function useGetApiPeriodsIdSuspense<TData = Awaited<ReturnType<typeof get
 
 
 
-
-export type putApiPeriodsIdResponse200 = {
-  data: PutApiPeriodsId200
-  status: 200
-}
-
-export type putApiPeriodsIdResponse400 = {
-  data: PutApiPeriodsId400
-  status: 400
-}
-
-export type putApiPeriodsIdResponse401 = {
-  data: PutApiPeriodsId401
-  status: 401
-}
-
-export type putApiPeriodsIdResponse500 = {
-  data: PutApiPeriodsId500
-  status: 500
-}
-
-export type putApiPeriodsIdResponseSuccess = (putApiPeriodsIdResponse200) & {
-  headers: Headers;
-};
-export type putApiPeriodsIdResponseError = (putApiPeriodsIdResponse400 | putApiPeriodsIdResponse401 | putApiPeriodsIdResponse500) & {
-  headers: Headers;
-};
-
-export type putApiPeriodsIdResponse = (putApiPeriodsIdResponseSuccess | putApiPeriodsIdResponseError)
 
 export const getPutApiPeriodsIdUrl = (id: string,) => {
 
@@ -605,29 +522,16 @@ export const getPutApiPeriodsIdUrl = (id: string,) => {
 
 /**
  * Actualizar un período existente por ID
+ * @param id ID del Período
  */
 export const putApiPeriodsId = async (id: string,
-    putApiPeriodsIdBody: PutApiPeriodsIdBody, options?: Parameters<typeof apiClient>[1]): Promise<putApiPeriodsIdResponse> => {
+    putApiPeriodsIdBody: PutApiPeriodsIdBody, options?: Parameters<typeof apiClient>[1]): Promise<PutApiPeriodsId200> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiClient<putApiPeriodsIdResponse>(getPutApiPeriodsIdUrl(id),
+  return apiClient<PutApiPeriodsId200>(getPutApiPeriodsIdUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(putApiPeriodsIdBody)
   }
 );}
@@ -668,7 +572,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutApiPeriodsIdMutationResult = NonNullable<Awaited<ReturnType<typeof putApiPeriodsId>>>
     export type PutApiPeriodsIdMutationBody = BodyType<PutApiPeriodsIdBody>
     export type PutApiPeriodsIdMutationError = ErrorType<PutApiPeriodsId400 | PutApiPeriodsId401 | PutApiPeriodsId500>
-    export type PutApiPeriodsIdMutationVariables = {id: string;data: BodyType<PutApiPeriodsIdBody>}
+    export type PutApiPeriodsIdMutationVariables = {
+/** ID del Período */
+id: string;data: BodyType<PutApiPeriodsIdBody>}
 
     /** Actualizar un período existente por ID */
 export const usePutApiPeriodsId = <TError = ErrorType<PutApiPeriodsId400 | PutApiPeriodsId401 | PutApiPeriodsId500>,
@@ -681,36 +587,7 @@ export const usePutApiPeriodsId = <TError = ErrorType<PutApiPeriodsId400 | PutAp
       > => {
       return useMutation(getPutApiPeriodsIdMutationOptions(options), queryClient);
     }
-    export type deleteApiPeriodsIdResponse200 = {
-  data: DeleteApiPeriodsId200
-  status: 200
-}
-
-export type deleteApiPeriodsIdResponse400 = {
-  data: DeleteApiPeriodsId400
-  status: 400
-}
-
-export type deleteApiPeriodsIdResponse401 = {
-  data: DeleteApiPeriodsId401
-  status: 401
-}
-
-export type deleteApiPeriodsIdResponse500 = {
-  data: DeleteApiPeriodsId500
-  status: 500
-}
-
-export type deleteApiPeriodsIdResponseSuccess = (deleteApiPeriodsIdResponse200) & {
-  headers: Headers;
-};
-export type deleteApiPeriodsIdResponseError = (deleteApiPeriodsIdResponse400 | deleteApiPeriodsIdResponse401 | deleteApiPeriodsIdResponse500) & {
-  headers: Headers;
-};
-
-export type deleteApiPeriodsIdResponse = (deleteApiPeriodsIdResponseSuccess | deleteApiPeriodsIdResponseError)
-
-export const getDeleteApiPeriodsIdUrl = (id: string,) => {
+    export const getDeleteApiPeriodsIdUrl = (id: string,) => {
 
 
 
@@ -720,10 +597,11 @@ export const getDeleteApiPeriodsIdUrl = (id: string,) => {
 
 /**
  * Eliminar un período por ID
+ * @param id ID del Período
  */
-export const deleteApiPeriodsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<deleteApiPeriodsIdResponse> => {
+export const deleteApiPeriodsId = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<DeleteApiPeriodsId200> => {
 
-  return apiClient<deleteApiPeriodsIdResponse>(getDeleteApiPeriodsIdUrl(id),
+  return apiClient<DeleteApiPeriodsId200>(getDeleteApiPeriodsIdUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -768,7 +646,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteApiPeriodsIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiPeriodsId>>>
 
     export type DeleteApiPeriodsIdMutationError = ErrorType<DeleteApiPeriodsId400 | DeleteApiPeriodsId401 | DeleteApiPeriodsId500>
-    export type DeleteApiPeriodsIdMutationVariables = {id: string}
+    export type DeleteApiPeriodsIdMutationVariables = {
+/** ID del Período */
+id: string}
 
     /** Eliminar un período por ID */
 export const useDeleteApiPeriodsId = <TError = ErrorType<DeleteApiPeriodsId400 | DeleteApiPeriodsId401 | DeleteApiPeriodsId500>,
