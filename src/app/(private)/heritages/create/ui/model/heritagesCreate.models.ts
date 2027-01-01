@@ -33,7 +33,7 @@ export default function useHeritagesCreateViewModel() {
   );
   const [currentYear] = useState(() => new Date().getFullYear());
 
-  const { handleSubmit, control, reset } = useForm({
+  const { handleSubmit, control, reset, setValue, getValues } = useForm({
     resolver: zodResolver(heritageSchema),
     defaultValues: {
       name: "",
@@ -116,6 +116,26 @@ export default function useHeritagesCreateViewModel() {
       },
     );
   };
+
+  useEffect(() => {
+    if (param?.id) return;
+    if (!session?.badges?.length) return;
+    if (getValues("badgeId")) return;
+
+    const defaultBadge =
+      (session?.user?.badgeId
+        ? session.badges.find((b) => b.id === session.user.badgeId)
+        : undefined) ??
+      session.badges.find((b) => b.code === "USD") ??
+      session.badges[0];
+
+    if (defaultBadge) {
+      setValue("badgeId", {
+        label: String(defaultBadge.code),
+        value: String(defaultBadge.id),
+      } as any);
+    }
+  }, [param?.id, session?.badges, session?.user?.badgeId, setValue, getValues]);
 
   useEffect(() => {
     if (data && Object.keys(data).length > 0) {

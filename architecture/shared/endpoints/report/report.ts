@@ -29,6 +29,11 @@ import type {
   GetApiReportsAccountIdBalance400,
   GetApiReportsAccountIdBalance401,
   GetApiReportsAccountIdBalance500,
+  GetApiReportsAccounting200,
+  GetApiReportsAccounting400,
+  GetApiReportsAccounting401,
+  GetApiReportsAccounting500,
+  GetApiReportsAccountingParams,
   GetApiReportsCategoryIdStats200Item,
   GetApiReportsCategoryIdStats400,
   GetApiReportsCategoryIdStats401,
@@ -1135,6 +1140,169 @@ export function useGetApiReportsIncomeDistributionSuspense<TData = Awaited<Retur
   const queryOptions = getGetApiReportsIncomeDistributionSuspenseQueryOptions(params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsIncomeDistribution>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetApiReportsAccountingUrl = (params?: GetApiReportsAccountingParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/reports/accounting?${stringifiedParams}` : `/api/reports/accounting`
+}
+
+/**
+ * Estados financieros anuales consolidados (Balance General y Estado de Resultados / P&G)
+ */
+export const getApiReportsAccounting = async (params?: GetApiReportsAccountingParams, options?: Parameters<typeof apiClient>[1]): Promise<GetApiReportsAccounting200> => {
+
+  return apiClient<GetApiReportsAccounting200>(getGetApiReportsAccountingUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetApiReportsAccountingQueryKey = (params?: GetApiReportsAccountingParams,) => {
+    const queryKey = [
+    `/api/reports/accounting`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getApiReportsAccounting>>, ErrorType<GetApiReportsAccounting400 | GetApiReportsAccounting401 | GetApiReportsAccounting500>>;
+    }
+
+
+export const getGetApiReportsAccountingQueryOptions = <TData = Awaited<ReturnType<typeof getApiReportsAccounting>>, TError = ErrorType<GetApiReportsAccounting400 | GetApiReportsAccounting401 | GetApiReportsAccounting500>>(params?: GetApiReportsAccountingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccounting>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiReportsAccountingQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiReportsAccounting>>> = ({ signal }) => getApiReportsAccounting(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccounting>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccounting>>, TError> }
+}
+
+export type GetApiReportsAccountingQueryResult = NonNullable<Awaited<ReturnType<typeof getApiReportsAccounting>>>
+export type GetApiReportsAccountingQueryError = ErrorType<GetApiReportsAccounting400 | GetApiReportsAccounting401 | GetApiReportsAccounting500>
+
+
+/** Estados financieros anuales consolidados (Balance General y Estado de Resultados / P&G) */
+export function useGetApiReportsAccounting<TData = Awaited<ReturnType<typeof getApiReportsAccounting>>, TError = ErrorType<GetApiReportsAccounting400 | GetApiReportsAccounting401 | GetApiReportsAccounting500>>(
+ params: undefined |  GetApiReportsAccountingParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccounting>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiReportsAccounting>>,
+          TError,
+          Awaited<ReturnType<typeof getApiReportsAccounting>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccounting>>, TError> }
+/** Estados financieros anuales consolidados (Balance General y Estado de Resultados / P&G) */
+export function useGetApiReportsAccounting<TData = Awaited<ReturnType<typeof getApiReportsAccounting>>, TError = ErrorType<GetApiReportsAccounting400 | GetApiReportsAccounting401 | GetApiReportsAccounting500>>(
+ params?: GetApiReportsAccountingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccounting>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiReportsAccounting>>,
+          TError,
+          Awaited<ReturnType<typeof getApiReportsAccounting>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccounting>>, TError> }
+/** Estados financieros anuales consolidados (Balance General y Estado de Resultados / P&G) */
+export function useGetApiReportsAccounting<TData = Awaited<ReturnType<typeof getApiReportsAccounting>>, TError = ErrorType<GetApiReportsAccounting400 | GetApiReportsAccounting401 | GetApiReportsAccounting500>>(
+ params?: GetApiReportsAccountingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccounting>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccounting>>, TError> }
+/** Estados financieros anuales consolidados (Balance General y Estado de Resultados / P&G) */
+export function useGetApiReportsAccounting<TData = Awaited<ReturnType<typeof getApiReportsAccounting>>, TError = ErrorType<GetApiReportsAccounting400 | GetApiReportsAccounting401 | GetApiReportsAccounting500>>(
+ params?: GetApiReportsAccountingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccounting>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccounting>>, TError> } {
+
+  const queryOptions = getGetApiReportsAccountingQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccounting>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetApiReportsAccountingSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof getApiReportsAccounting>>, TError = ErrorType<GetApiReportsAccounting400 | GetApiReportsAccounting401 | GetApiReportsAccounting500>>(params?: GetApiReportsAccountingParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccounting>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiReportsAccountingQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiReportsAccounting>>> = ({ signal }) => getApiReportsAccounting(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccounting>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccounting>>, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+}
+
+export type GetApiReportsAccountingSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getApiReportsAccounting>>>
+export type GetApiReportsAccountingSuspenseQueryError = ErrorType<GetApiReportsAccounting400 | GetApiReportsAccounting401 | GetApiReportsAccounting500>
+
+
+/** Estados financieros anuales consolidados (Balance General y Estado de Resultados / P&G) */
+export function useGetApiReportsAccountingSuspense<TData = Awaited<ReturnType<typeof getApiReportsAccounting>>, TError = ErrorType<GetApiReportsAccounting400 | GetApiReportsAccounting401 | GetApiReportsAccounting500>>(
+ params: undefined |  GetApiReportsAccountingParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccounting>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccounting>>, TError> }
+/** Estados financieros anuales consolidados (Balance General y Estado de Resultados / P&G) */
+export function useGetApiReportsAccountingSuspense<TData = Awaited<ReturnType<typeof getApiReportsAccounting>>, TError = ErrorType<GetApiReportsAccounting400 | GetApiReportsAccounting401 | GetApiReportsAccounting500>>(
+ params?: GetApiReportsAccountingParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccounting>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccounting>>, TError> }
+/** Estados financieros anuales consolidados (Balance General y Estado de Resultados / P&G) */
+export function useGetApiReportsAccountingSuspense<TData = Awaited<ReturnType<typeof getApiReportsAccounting>>, TError = ErrorType<GetApiReportsAccounting400 | GetApiReportsAccounting401 | GetApiReportsAccounting500>>(
+ params?: GetApiReportsAccountingParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccounting>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccounting>>, TError> }
+/** Estados financieros anuales consolidados (Balance General y Estado de Resultados / P&G) */
+export function useGetApiReportsAccountingSuspense<TData = Awaited<ReturnType<typeof getApiReportsAccounting>>, TError = ErrorType<GetApiReportsAccounting400 | GetApiReportsAccounting401 | GetApiReportsAccounting500>>(
+ params?: GetApiReportsAccountingParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getApiReportsAccounting>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccounting>>, TError> } {
+
+  const queryOptions = getGetApiReportsAccountingSuspenseQueryOptions(params,options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getApiReportsAccounting>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

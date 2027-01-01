@@ -41,6 +41,35 @@ export default function Tools(props: any) {
       </div>
 
       <div className="grid grid-cols-1 gap-wf-gutter">
+        {/* Accounting Statements (Balance & P&G) Link Card */}
+        <Link
+          href="/tools/accounting"
+          className="bg-gradient-to-r from-emerald-500/10 to-teal-500/10 hover:from-emerald-500/15 hover:to-teal-500/15 backdrop-blur-md p-4 xl:p-wf-xl rounded-2xl shadow-[0_4px_12px_rgba(4,12,33,0.05)] border border-white/50 block group transition-all"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex-shrink-0 w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-600">
+                <span className="material-symbols-outlined text-[28px]">
+                  account_balance
+                </span>
+              </div>
+              <div>
+                <h3 className="font-wf-headline-md text-lg text-wf-on-surface font-semibold group-hover:text-emerald-600 transition-colors">
+                  Estados Financieros (Balance y P&amp;G)
+                </h3>
+                <p className="text-xs text-wf-on-surface-variant">
+                  Consulta tu Balance General y Estado de Resultados anual o a la fecha, con exportación en PDF y Excel (.xlsx).
+                </p>
+              </div>
+            </div>
+            <div className="flex-shrink-0 w-10 h-10 rounded-full bg-wf-surface-container flex items-center justify-center text-wf-surface-tint group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+              <span className="material-symbols-outlined text-[20px]">
+                arrow_forward
+              </span>
+            </div>
+          </div>
+        </Link>
+
         {/* Income Distribution (50/30/20) Link Card */}
         <Link
           href="/tools/income-distribution"
