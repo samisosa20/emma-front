@@ -230,12 +230,14 @@ export default function useBudgetsCreateViewModel() {
   const listCategories = useMemo(
     () =>
       dataListCategories && Array.isArray(dataListCategories.content)
-        ? dataListCategories.content.map((category) => ({
-            label: category.name,
-            value: category.id,
-            icon: category.icon,
-            color: category.color,
-          }))
+        ? dataListCategories.content
+            .filter((category) => !category.deletedAt)
+            .map((category) => ({
+              label: category.name,
+              value: category.id,
+              icon: category.icon,
+              color: category.color,
+            }))
         : [],
     [dataListCategories],
   );

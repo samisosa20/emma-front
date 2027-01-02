@@ -54,20 +54,6 @@ const HeritageYear = (props: { data: GetApiHeritages200 }) => {
           </Typography>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          {baseBadge && (
-            <div className="flex items-center gap-2 rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2">
-              <span className="text-[11px] font-mono uppercase text-slate-400 whitespace-nowrap">
-                Divisa base
-              </span>
-              <CurrencyBadgeFlag badge={baseBadge} />
-              <Link
-                href="/profile"
-                className="text-[10px] font-mono text-slate-400 hover:text-emerald-400 underline whitespace-nowrap ml-1"
-              >
-                Cambiar en perfil
-              </Link>
-            </div>
-          )}
           <Link
             href={"/heritages/create"}
             className="flex items-center gap-2 bg-wf-primary text-wf-on-primary py-2 px-5 rounded-full font-wf-label-caps text-[12px] uppercase tracking-wider hover:bg-wf-primary-container transition-colors shadow-sm"

@@ -121,6 +121,20 @@ export default function Budgets(props: BudgetsProps) {
   const summary = data?.summary;
   const fxMeta = data?.fxMetadata;
 
+  const plannedExpenses = summary?.totalPlannedExpensesBase ?? 0;
+  const spentExpenses = summary?.totalSpentExpensesBase ?? 0;
+  const plannedIncomes = summary?.totalPlannedIncomesBase ?? 0;
+  const earnedIncomes = summary?.totalEarnedIncomesBase ?? 0;
+  const netPlanned = summary?.netPlannedBase ?? plannedIncomes - plannedExpenses;
+  const netActual = summary?.netActualBase ?? earnedIncomes - spentExpenses;
+  const incomeExecutionPct =
+    plannedIncomes > 0 ? (earnedIncomes / plannedIncomes) * 100 : 0;
+  const expenseExecutionPct = summary?.expenseExecutionPct ?? 0;
+  const plannedCoveragePct =
+    plannedIncomes > 0 ? (plannedExpenses / plannedIncomes) * 100 : 0;
+  const actualCoveragePct =
+    earnedIncomes > 0 ? (spentExpenses / earnedIncomes) * 100 : 0;
+
   const filteredConsolidated = useMemo(() => {
     const list = data?.consolidated ?? [];
     if (!search.trim()) return list;
@@ -149,26 +163,6 @@ export default function Budgets(props: BudgetsProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          {/* Active base currency from Profile (read-only) */}
-          <div className="flex items-center gap-2 rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2">
-            <span className="text-[11px] font-mono uppercase text-slate-400 whitespace-nowrap">
-              Divisa base
-            </span>
-            {data?.baseBadge ? (
-              <CurrencyBadgeFlag badge={data.baseBadge} />
-            ) : (
-              <span className="text-emerald-400 font-mono font-bold text-xs">
-                {baseCode}
-              </span>
-            )}
-            <Link
-              href="/profile"
-              className="text-[10px] font-mono text-slate-400 hover:text-emerald-400 underline whitespace-nowrap ml-1"
-            >
-              Cambiar en perfil
-            </Link>
-          </div>
-
           <Link
             href="/budgets/create"
             className="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold py-2.5 px-4 rounded-xl font-mono text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition-all whitespace-nowrap"
@@ -329,38 +323,56 @@ export default function Budgets(props: BudgetsProps) {
             gridClassName="sm:pb-0 sm:grid sm:grid-cols-3 sm:gap-4"
             dotsHideClassName="sm:hidden"
           >
-            <div className="min-w-[82%] shrink-0 snap-center sm:min-w-0 bg-slate-900/60 rounded-2xl p-5 border border-slate-800/80">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
-                Gasto Planificado ({baseCode})
-              </span>
-              <p className="mt-2 font-mono text-2xl font-bold text-slate-100">
-                {getCurrencyFormatter(baseCode, summary.totalPlannedExpensesBase ?? 0)}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Solo presupuestos consolidados
-              </p>
-            </div>
-
-            <div className="min-w-[82%] shrink-0 snap-center sm:min-w-0 bg-slate-900/60 rounded-2xl p-5 border border-slate-800/80">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
-                Gasto Ejecutado ({baseCode})
-              </span>
-              <p
-                className={`mt-2 font-mono text-2xl font-bold ${
-                  summary.status === "exceeded" ? "text-rose-400" : "text-emerald-400"
-                }`}
-              >
-                {getCurrencyFormatter(baseCode, summary.totalSpentExpensesBase ?? 0)}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Excluye transferencias internas
-              </p>
-            </div>
-
-            <div className="min-w-[82%] shrink-0 snap-center sm:min-w-0 bg-slate-900/60 rounded-2xl p-5 border border-slate-800/80">
+            {/* Card 1: Ingresos */}
+            <div className="min-w-[82%] shrink-0 snap-center sm:min-w-0 bg-slate-900/60 rounded-2xl p-5 border border-slate-800/80 flex flex-col justify-between gap-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
-                  Ejecución Global
+                  Ingresos ({baseCode})
+                </span>
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono text-emerald-300">
+                  {incomeExecutionPct.toFixed(1)}%
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <span className="block text-[10px] font-mono uppercase text-slate-500">
+                    Planificado
+                  </span>
+                  <p className="mt-0.5 font-mono text-lg font-bold text-slate-100 truncate">
+                    {getCurrencyFormatter(baseCode, plannedIncomes)}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <span className="block text-[10px] font-mono uppercase text-slate-500">
+                    Ejecutado
+                  </span>
+                  <p className="mt-0.5 font-mono text-lg font-bold text-emerald-400 truncate">
+                    {getCurrencyFormatter(baseCode, earnedIncomes)}
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-500 bg-emerald-500"
+                    style={{
+                      width: `${Math.min(Math.max(incomeExecutionPct, 0), 100)}%`,
+                    }}
+                  />
+                </div>
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  Solo presupuestos consolidados
+                </p>
+              </div>
+            </div>
+
+            {/* Card 2: Gastos */}
+            <div className="min-w-[82%] shrink-0 snap-center sm:min-w-0 bg-slate-900/60 rounded-2xl p-5 border border-slate-800/80 flex flex-col justify-between gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
+                  Gastos ({baseCode})
                 </span>
                 {summary.status && STATUS_BADGE[summary.status] && (
                   <span
@@ -370,29 +382,141 @@ export default function Budgets(props: BudgetsProps) {
                   </span>
                 )}
               </div>
-              <div className="mt-2 flex items-baseline justify-between">
-                <span className="font-mono text-2xl font-bold text-slate-100">
-                  {(summary.expenseExecutionPct ?? 0).toFixed(1)}%
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <span className="block text-[10px] font-mono uppercase text-slate-500">
+                    Planificado
+                  </span>
+                  <p className="mt-0.5 font-mono text-lg font-bold text-slate-100 truncate">
+                    {getCurrencyFormatter(baseCode, plannedExpenses)}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <span className="block text-[10px] font-mono uppercase text-slate-500">
+                    Ejecutado
+                  </span>
+                  <p
+                    className={`mt-0.5 font-mono text-lg font-bold truncate ${
+                      summary.status === "exceeded"
+                        ? "text-rose-400"
+                        : "text-emerald-400"
+                    }`}
+                  >
+                    {getCurrencyFormatter(baseCode, spentExpenses)}
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      summary.status === "exceeded"
+                        ? "bg-rose-500"
+                        : summary.status === "within_fx_tolerance"
+                          ? "bg-cyan-400"
+                          : summary.status === "warning"
+                            ? "bg-amber-400"
+                            : "bg-emerald-500"
+                    }`}
+                    style={{
+                      width: `${Math.min(Math.max(expenseExecutionPct, 0), 100)}%`,
+                    }}
+                  />
+                </div>
+                <div className="mt-1.5 flex items-center justify-between text-[11px] font-mono text-slate-400">
+                  <span>{expenseExecutionPct.toFixed(1)}% ejecutado</span>
+                  <span>Tol. FX ±{data?.fxTolerancePct ?? 2}%</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Card 3: Balance (Planificado vs Ejecutado) */}
+            <div className="min-w-[82%] shrink-0 snap-center sm:min-w-0 bg-slate-900/60 rounded-2xl p-5 border border-slate-800/80 flex flex-col justify-between gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
+                  Balance ({baseCode})
                 </span>
-                <span className="text-[11px] font-mono text-slate-400">
-                  Tol. FX ±{data?.fxTolerancePct ?? 2}%
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-mono whitespace-nowrap ${
+                    plannedIncomes <= 0
+                      ? "border-slate-700 bg-slate-800/80 text-slate-300"
+                      : netPlanned >= 0
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                        : "border-rose-500/30 bg-rose-500/10 text-rose-300"
+                  }`}
+                >
+                  {plannedIncomes <= 0
+                    ? "Sin ingresos"
+                    : netPlanned >= 0
+                      ? "Dentro de ingresos"
+                      : "Supera ingresos"}
                 </span>
               </div>
-              <div className="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden mt-3">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${
-                    summary.status === "exceeded"
-                      ? "bg-rose-500"
-                      : summary.status === "within_fx_tolerance"
-                        ? "bg-cyan-400"
-                        : summary.status === "warning"
-                          ? "bg-amber-400"
-                          : "bg-emerald-500"
-                  }`}
-                  style={{
-                    width: `${Math.min(Math.max(summary.expenseExecutionPct ?? 0, 0), 100)}%`,
-                  }}
-                />
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <span className="block text-[10px] font-mono uppercase text-slate-500">
+                    Planificado
+                  </span>
+                  <p
+                    className={`mt-0.5 font-mono text-lg font-bold truncate ${
+                      netPlanned >= 0 ? "text-emerald-400" : "text-rose-400"
+                    }`}
+                  >
+                    {netPlanned >= 0 ? "+" : "-"}
+                    {getCurrencyFormatter(baseCode, Math.abs(netPlanned))}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <span className="block text-[10px] font-mono uppercase text-slate-500">
+                    Ejecutado
+                  </span>
+                  <p
+                    className={`mt-0.5 font-mono text-lg font-bold truncate ${
+                      netActual >= 0 ? "text-emerald-400" : "text-rose-400"
+                    }`}
+                  >
+                    {netActual >= 0 ? "+" : "-"}
+                    {getCurrencyFormatter(baseCode, Math.abs(netActual))}
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      plannedIncomes <= 0
+                        ? "bg-slate-600"
+                        : plannedCoveragePct > 100
+                          ? "bg-rose-500"
+                          : plannedCoveragePct > 80
+                            ? "bg-amber-400"
+                            : "bg-emerald-500"
+                    }`}
+                    style={{
+                      width: `${
+                        plannedIncomes > 0
+                          ? Math.min(Math.max(plannedCoveragePct, 0), 100)
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+                <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+                  <span>
+                    {plannedIncomes > 0
+                      ? `Plan: ${plannedCoveragePct.toFixed(1)}% del ingreso`
+                      : "Registra ingresos presupuestados para comparar"}
+                  </span>
+                  {earnedIncomes > 0 && (
+                    <span className="whitespace-nowrap">
+                      Real: {actualCoveragePct.toFixed(1)}%
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
           </MobileCardSlider>

@@ -299,20 +299,6 @@ const Events = (props: ModelProps) => {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-wf-sm w-full md:w-auto">
-          {baseBadge && (
-            <div className="flex items-center gap-2 rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2">
-              <span className="text-[11px] font-mono uppercase text-slate-400 whitespace-nowrap">
-                Divisa base
-              </span>
-              <CurrencyBadgeFlag badge={baseBadge} />
-              <Link
-                href="/profile"
-                className="text-[10px] font-mono text-slate-400 hover:text-emerald-400 underline whitespace-nowrap ml-1"
-              >
-                Cambiar en perfil
-              </Link>
-            </div>
-          )}
           <div className="relative w-full sm:w-64 flex-1 sm:flex-initial min-w-[160px]">
             <span
               className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-wf-outline"

@@ -1,6 +1,5 @@
 "use client";
 import React, { useState, memo, useMemo } from "react";
-import Link from "next/link";
 import { Controller } from "react-hook-form";
 import { useRouter } from "next/navigation";
 
@@ -168,20 +167,6 @@ const EventsDetail = memo((props: any) => {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            {baseBadge && (
-              <div className="flex items-center gap-2 rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2">
-                <span className="text-[11px] font-mono uppercase text-slate-400 whitespace-nowrap">
-                  Divisa base
-                </span>
-                <CurrencyBadgeFlag badge={baseBadge} />
-                <Link
-                  href="/profile"
-                  className="text-[10px] font-mono text-slate-400 hover:text-emerald-400 underline whitespace-nowrap ml-1"
-                >
-                  Cambiar en perfil
-                </Link>
-              </div>
-            )}
             <button
               onClick={() => setIsEditPanelOpen(!isEditPanelOpen)}
               aria-expanded={isEditPanelOpen}
