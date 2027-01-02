@@ -137,9 +137,14 @@ export default function Budgets(props: BudgetsProps) {
 
   const filteredConsolidated = useMemo(() => {
     const list = data?.consolidated ?? [];
-    if (!search.trim()) return list;
-    const q = search.toLowerCase().trim();
-    return list.filter((item) => item.category?.name?.toLowerCase().includes(q));
+    const filtered = !search.trim()
+      ? [...list]
+      : list.filter((item) =>
+          item.category?.name?.toLowerCase().includes(search.toLowerCase().trim()),
+        );
+    return filtered.sort(
+      (a, b) => (a.type === "income" ? 0 : 1) - (b.type === "income" ? 0 : 1),
+    );
   }, [data?.consolidated, search]);
 
   const filteredIsolated = useMemo(() => {
